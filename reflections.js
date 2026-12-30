@@ -1,5 +1,23 @@
-import {PlaneGeometry} from './vendor/three.module.min.js';
+import {CircleGeometry,PlaneGeometry} from './vendor/three.module.min.js';
 import {Reflector} from './vendor/Reflector.js';
+
+let renderingReflection=false;
+function preventNestedReflection(reflection){
+  const before=reflection.onBeforeRender;
+  reflection.onBeforeRender=function(...args){
+    if(renderingReflection)return;
+    renderingReflection=true;
+    try{before.apply(this,args);}finally{renderingReflection=false;}
+  };
+  return reflection;
+}
+export function ovalMirror(width,height){
+  const mirror=preventNestedReflection(new Reflector(new CircleGeometry(1,48),{
+    color:0xbfc6c9,textureWidth:256,textureHeight:320,clipBias:.001,multisample:0
+  }));
+  mirror.scale.set(width/2,height/2,1);
+  return mirror;
+}
 
 export function floorReflection(scene){
   const base=Reflector.ReflectorShader;
@@ -21,9 +39,9 @@ export function floorReflection(scene){
         gl_FragColor = vec4(soft, 0.045 + 0.27 * pow(grazing, 2.8));
       `)
   };
-  const reflection=new Reflector(new PlaneGeometry(6.78,4.52),{
+  const reflection=preventNestedReflection(new Reflector(new PlaneGeometry(6.78,4.52),{
     textureWidth:384,textureHeight:256,multisample:0,clipBias:.001,shader
-  });
+  }));
   reflection.rotation.x=-Math.PI/2;
   reflection.position.set(3.92,.005,5.91);
   reflection.material.transparent=true;

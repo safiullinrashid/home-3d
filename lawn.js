@@ -12,7 +12,7 @@ export function addGrass(scene,plot,outer,ground){
   ],3));
   blade.setIndex([0,1,2,0,2,3,3,2,4]);blade.computeVertexNormals();
   const leaf=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
-  const count=63000;
+  const count=49000;
   const grass=new T.InstancedMesh(blade,leaf,count);
   const marker=new T.Object3D(),tint=new T.Color();
   let seed=87341,index=0;
@@ -27,10 +27,10 @@ export function addGrass(scene,plot,outer,ground){
     if(patch<-.68&&random()<.58)continue;
     marker.position.set(x,ground(x)-.006,z);
     marker.rotation.y=random()*Math.PI*2;
-    marker.scale.set(.58+random()*.72,.31+random()*.52+patch*.22,.68+random()*.6);
+    marker.scale.set(.58+random()*.72,.23+random()*.39+patch*.17,.68+random()*.6);
     marker.updateMatrix();
     grass.setMatrixAt(index,marker.matrix);
-    tint.setHSL(.16+random()*.079,.29+random()*.33,.56+random()*.26);
+    tint.setHSL(.16+random()*.079,.29+random()*.33,.42+random()*.22);
     grass.setColorAt(index++,tint);
   }
   grass.count=index;

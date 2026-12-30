@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {height,outer,plot,rooms,wallsOf,point} from './house.js';
 import {addGrass} from './lawn.js';
+import {addTrees} from './vegetation.js';
 
 const [,,width,depth]=outer;
 const entry=[4.72,7.22];
@@ -22,13 +23,24 @@ export function exterior({scene,box,mat,collide}){
   const position=terrain.attributes.position;
   for(let i=0;i<position.count;i++)position.setY(i,ground(position.getX(i)));
   terrain.computeVertexNormals();
+  const terrainUv=terrain.attributes.uv;
+  for(let i=0;i<terrainUv.count;i++)
+    terrainUv.setXY(i,position.getX(i)/2,position.getZ(i)/2);
   const lawn=new T.Mesh(terrain,mat.grass);
   lawn.receiveShadow=true;scene.add(lawn);
   const horizon=new T.Mesh(new T.PlaneGeometry(125,125),mat.grass);
   horizon.rotation.x=-Math.PI/2;horizon.position.set(width/2,-.68,depth/2);
+  const horizonUv=horizon.geometry.attributes.uv;
+  for(let i=0;i<horizonUv.count;i++)
+    horizonUv.setXY(i,horizonUv.getX(i)*61,horizonUv.getY(i)*61);
   horizon.receiveShadow=true;scene.add(horizon);
   addGrass(scene,plot,outer,ground);
   brickEnvelope({box,mat,collide});
+  // Close the masonry returns at both ends of the terrace-side wall.
+  box(5.71,height/2,.247,.54,height,.50,mat.brick);
+  box(5.71,height/2,3.376,.54,height,.45,mat.brick);
+  collide(5.71,.247,.54,.50);
+  collide(5.71,3.376,.54,.45);
   const roof=new T.Group();scene.add(roof);
   function face(vertices,material,parent=roof){
     const geometry=new T.BufferGeometry();
@@ -98,28 +110,7 @@ export function exterior({scene,box,mat,collide}){
     beam([x,height-.1,depth+.02],[x,e-.02,depth+.37],.085,mat.trim);
   }
 
-  // Trees around the perimeter give glazing a view and establish outdoor scale.
-  const trunk=new T.MeshStandardMaterial({color:'#544539',roughness:1});
-  const foliage=['#526746','#5c714b','#6c8055'].map(color=>new T.MeshStandardMaterial({color,roughness:1}));
-  const leaf=new T.IcosahedronGeometry(1,2);
-  const canopy=leaf.attributes.position;
-  for(let i=0;i<canopy.count;i++){
-    const x=canopy.getX(i),y=canopy.getY(i),z=canopy.getZ(i);
-    const v=1+.09*Math.sin(x*23+y*19)*Math.cos(z*17+x*12);
-    canopy.setXYZ(i,x*v,y*v,z*v);
-  }
-  for(let i=0;i<18;i++){
-    const side=i%3, j=Math.floor(i/3);
-    const x=side===0?-7+j*.2:side===1?17-j*.15:-7+j*4.4;
-    const z=side===2?-9-j%2: -8+j*4.5;
-    const y=ground(x),s=.74+(i*13%9)*.055;
-    box(x,y+1.27*s,z,.17*s,2.55*s,.15*s,trunk);
-    for(let k=0;k<4;k++){
-      const crown=new T.Mesh(leaf,foliage[(i+k)%3]);
-      crown.position.set(x+Math.cos(k*2)*.49*s,y+(2.6+k*.32)*s,z+Math.sin(k*2)*.53*s);
-      crown.scale.set(1.28*s,1.22*s,1.13*s);scene.add(crown);
-    }
-  }
+  addTrees(scene,ground,mat.walnut.map);
   return roof;
 }
 

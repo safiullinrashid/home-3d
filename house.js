@@ -62,19 +62,42 @@ export const point = (wall,distance,inset=0) => [
 ];
 export const blocked = (wall,cm) => wall.openings.some(({center,width})=>Math.abs(cm/100-center)<width/2+.045);
 export const furniture = [
-  ['bed6',6,'Кровать',9.72,8.56,1.62,2.06,.56,'#ac9781','bed'],
-  ['bed7',7,'Кровать',9.73,12.33,1.62,2.06,.56,'#a49d88','bed'],
-  ['bed9',9,'Кровать',2.12,12.8,1.62,2.06,.56,'#ac8c75','bed'],
+  ['bed6',6,'Родительская кровать',9.69,9.94,1.62,2.06,.55,'#b3a08d','bed-east'],
+  ['bed7',7,'Кровать справа от входа',9.96,13.18,1.62,2.06,.55,'#ad9d8b','bed-east'],
+  ['bed9',9,'Кровать слева от входа',1.56,13.25,1.62,2.06,.55,'#b4a08c','bed-west'],
+  ['closet6',6,'Шкаф',10.64,7.44,.63,.88,2.52,'#baae9b','cabinet-west'],
+  ['closet7',7,'Шкаф',8.49,11.27,1.70,.57,2.52,'#b9ad9c','cabinet'],
+  ['closet9',9,'Шкаф',1.54,11.18,1.78,.57,2.52,'#b9ad9c','cabinet'],
+  ['hall-closet',8,'Шкаф слева от входа',4.94,11.94,.55,1.61,2.53,'#c2b5a3','cabinet-east'],
+  ['hall-console',8,'Светлый комод',6.08,8.58,1.16,.41,.88,'#f3eee6','console'],
   ['living-sofa',11,'Угловой диван',2.03,7.63,2.85,.94,.79,'#cdc0a9','sectional'],
   ['living-media',11,'ТВ и навесная тумба',1.60,3.83,1.75,.39,1.62,'#9b795a','media'],
   ['living-coffee',11,'Журнальный стол',2.07,6.51,.71,.71,.40,'#8a6c51','round'],
   ['living-dining',11,'Стол и стулья',4.33,5.22,1.20,1.20,.76,'#987456','dining'],
   ['living-cabinets',11,'Кухонный гарнитур',7.06,6.64,.60,3.00,.91,'#a59a89','fitted'],
   ['living-island',11,'Кухонный полуостров',5.72,7.60,.54,1.22,.91,'#a59a89','island'],
-  ['wardrobe',5,'Шкаф',10.15,5.69,1.60,.55,2.24,'#c7af94','box'],
+  ['wardrobe',5,'Шкаф',10.15,5.69,1.60,.55,2.48,'#b0a18d','cabinet'],
   ['bench',2,'Полок',10.67,1.78,.65,2.38,.72,'#b68b5c','box'],
-  ['sink',10,'Тумба с раковиной',.91,8.76,.58,.64,.85,'#d7c6ae','sink'],
-  ['shower',10,'Поддон душа',1.13,10.22,.96,.90,.10,'#deded6','box'],
-  ['vanity',4,'Тумба с раковиной',8.2,5.68,.64,.46,.85,'#d7c6ae','sink'],
+  ['sink',10,'Тумба с раковиной',.87,8.80,.62,.56,.84,'#9b795a','vanity-east'],
+  ['shower',10,'Ванна со стеклом',1.40,10.34,1.55,.72,.54,'#f8f2e7','bath'],
+  ['wc10',10,'Унитаз',2.55,9.94,.38,.54,.42,'#fff8ed','wc-west'],
+  ['bath-store',10,'Навесной шкаф',2.47,10.55,.58,.28,.66,'#a08467','high-cabinet'],
+  ['vanity',4,'Тумба с раковиной',8.33,5.61,.62,.43,.84,'#9e7d5e','vanity'],
+  ['wc4',4,'Унитаз',8.88,6.52,.38,.51,.42,'#fff8ed','wc-west'],
+  ['sauna-back',2,'Верхний полок',9.60,.86,2.46,.65,1.04,'#ba9568','sauna'],
+  ['utility-store',3,'Хозяйственный шкаф',10.67,4.87,.55,.60,2.17,'#b9b1a3','cabinet-west'],
+  ['vestibule-bench',1,'Скамья предбанника',6.92,2.95,1.35,.40,.48,'#a58360','bench'],
+
   ['terrace',12,'Стол на террасе',2,1.5,1.38,.81,.76,'#87664c','table']
 ];
+
+// The door leaf belongs to one side of each shared opening.
+export const doorStyle=(room,index,center)=>{
+  if(room===1&&index===3)return 'outside';
+  if(room===1&&index===1)return 'swing';
+  if(room===11&&index===1)return 'flush';
+  if(room===6&&index===0)return center>2?'slide':'out-swing';
+  if(room===8&&index===5)return 'out-swing';
+  if(room===8&&(index===1||index===4))return 'swing';
+  return null;
+};

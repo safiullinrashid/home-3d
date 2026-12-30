@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {height} from './house.js';
 
-function rounded(w,h,d,r){
+export function rounded(w,h,d,r){
   const radius=Math.min(r,w/2-.001,h/2-.001,d/2-.001);
   const g=new T.BoxGeometry(w,h,d,5,5,5);
   const position=g.attributes.position, normal=g.attributes.normal;
