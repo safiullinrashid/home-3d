@@ -1,0 +1,10 @@
+{
+  "name": "home-3d",
+  "private": true,
+  "scripts": {
+    "build": "esbuild app.js --bundle --format=iife --minify --outfile=site.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
