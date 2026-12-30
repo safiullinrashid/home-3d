@@ -4,7 +4,7 @@ import {center,previews,walk,textureReady} from './scene.js';
 const defaults={
   heights:{socket:30,switch:90},
   colors:{wall:'#eae4d7',wood:'#ffffff',tile:'#a4a5a2',shower:'#26735a'},
-  furniture:{},points:[],furnished:true
+  furniture:{},points:[],furnished:true,layoutVersion:2
 };
 const storageKey='home-3d-v1';
 function createId(){
@@ -14,7 +14,17 @@ let storageError=false;
 let state=structuredClone(defaults);
 try{
   const saved=JSON.parse(localStorage.getItem(storageKey));
-  if(saved)state={...state,...saved,heights:{...defaults.heights,...saved.heights},colors:{...defaults.colors,...saved.colors}};
+  if(saved){
+    state={...state,...saved,heights:{...defaults.heights,...saved.heights},colors:{...defaults.colors,...saved.colors}};
+    if((saved.layoutVersion??1)<2){
+      const resized=new Set(['bed6','bed7','bed9','hall-closet','hall-console','sink','shower','wc10','bath-store']);
+      for(const [id,,,,,w,d,h] of furniture){
+        if(resized.has(id)&&state.furniture[id])Object.assign(state.furniture[id],{w,d,h});
+      }
+      state.layoutVersion=2;
+      save();
+    }
+  }
 }catch{storageError=true;}
 function save(){
   try{localStorage.setItem(storageKey,JSON.stringify(state));storageError=false;}
@@ -142,7 +152,7 @@ function settings(room){
   roomId=room.id;
   const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Серая плитка',shower:'Плитка душевой'};
   const titles={w:'Ширина, см',d:'Глубина, см',h:'Высота, см'};
-  const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155}};
+  const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155},'wardrobe-open':{w:169,d:148},'hall-closet':{w:227,d:60}};
   app.innerHTML='<div class="wrap"><h1>Настройки дома</h1><p class="intro">Изменения сохраняются в этом браузере после нажатия кнопки.</p><form id="settings" class="stack">'+
     '<div class="panel"><h2>Высота от чистого пола</h2><div class="fields">'+Object.entries(fixtures).map(([key,title])=>
       '<label>'+title+', см<input type="number" min="0" max="'+Math.round(height*100-5)+'" step=".1" required name="'+key+'" value="'+state.heights[key]+'"></label>').join('')+

@@ -15,7 +15,7 @@ python3 -m http.server 8000
 ## Бесплатная публикация на GitHub Pages
 
 1. Создайте на GitHub публичный репозиторий `home-3d` или откройте уже подключённый репозиторий. На тарифе GitHub Free публикация из ветки доступна для публичных репозиториев.
-2. В PhpStorm откройте окно Commit, включите `index.html`, `app.js`, `house.js`, `scene.js`, `living.js`, `exterior.js`, `interiors.js`, `vegetation.js`, `lawn.js`, `reflections.js`, `style.css`, `site.js`, `package.json`, `package-lock.json`, `vendor/`, `textures/`, `.nojekyll`, `.gitignore` и `README.md`. Сделайте Commit и Push в ветку `main`. Технический паспорт остаётся локально.
+2. В PhpStorm откройте окно Commit, включите `index.html`, `app.js`, `house.js`, `scene.js`, `living.js`, `exterior.js`, `interiors.js`, `cabinet-detail.js`, `vegetation.js`, `lawn.js`, `reflections.js`, `style.css`, `site.js`, `package.json`, `package-lock.json`, `vendor/`, `textures/`, `.nojekyll`, `.gitignore` и `README.md`. Сделайте Commit и Push в ветку `main`. Технический паспорт остаётся локально.
 3. Откройте на GitHub настройки репозитория **Settings → Pages**. В **Build and deployment** выберите **Deploy from a branch**, затем `main` и `/ (root)`. Нажмите **Save**.
 4. Дождитесь публикации во вкладке **Actions**. Откройте ссылку из **Settings → Pages**. Для репозитория проекта адрес имеет вид `https://ИМЯ-ПОЛЬЗОВАТЕЛЯ.github.io/home-3d/`.
 5. Для обновлений сделайте Commit и Push в `main`. GitHub Pages опубликует изменения автоматически.

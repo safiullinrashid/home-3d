@@ -38,7 +38,8 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
   }
   const add=(dx,y,dz,w,h,d,m=finish)=>box(x+dx,y,z+dz,w,h,d,m,items);
   const soft=(dx,y,dz,w,h,d,r,m=finish)=>mesh(rounded(w,h,d,r),m,x+dx,y,z+dz,items);
-  const wood=material('#674f3e'),stone=material('#cfc1ad',.31);
+  const wood=mat.walnut.clone();wood.color.set('#a78d72');
+  const stone=mat.marble.clone();stone.color.set('#d6c5af');
   const bronze=material('#6e5d45',.36);
   const glow=new T.MeshStandardMaterial({color:'#fff2d6',emissive:'#ffbc6c',emissiveIntensity:1.75});
   if(kind==='sectional'){
@@ -86,7 +87,7 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
         for(let j=0;j<3;j++)
           mesh(bloom,petal,x+dx+Math.cos(j*2.09)*.023,h+.15+length+j*.010,z+dz+Math.sin(j*2.09)*.023,items);
       }
-      const linen=material('#d4c8b3');
+      const linen=mat.fabric.clone();linen.color.set('#d4c8b3');
       for(let i=0;i<6;i++){
         const angle=i*Math.PI/3,group=new T.Group();
         group.position.set(x+Math.sin(angle)*(w*.5+.24),0,z+Math.cos(angle)*(d*.5+.24));
@@ -135,7 +136,7 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
 
 export function livingDetails({scene,box,mat,items}){
   const metal=material('#332c26',.36);
-  const linen=material('#b5a590');
+  const linen=mat.fabric.clone();linen.color.set('#b5a590');
   const rug=material('#b2a796',1);
   const warm=new T.MeshStandardMaterial({color:'#fff3df',emissive:'#ffc78a',emissiveIntensity:1.3});
   const sheer=new T.MeshPhysicalMaterial({color:'#f9eee2',roughness:.85,transparent:true,opacity:.37,side:T.DoubleSide,depthWrite:false});
