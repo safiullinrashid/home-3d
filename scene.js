@@ -1,5 +1,33 @@
 import * as T from './vendor/three.module.min.js';
-import {rooms,outer,plot,height,wallsOf,point,furniture} from './house.js';
+import {rooms,plot,height,wallsOf,point,furniture} from './house.js';
+import {exterior,elevation} from './exterior.js';
+import {livingFurniture,livingDetails} from './living.js';
+import {floorReflection} from './reflections.js';
+import woodSource from './textures/wood-grain.jpg';
+import brickSource from './textures/brick.jpg';
+import brickHeightSource from './textures/brick-height.jpg';
+import concreteSource from './textures/concrete.jpg';
+
+const photos={};
+export const textureReady=Promise.allSettled(Object.entries({
+  wood:woodSource,brick:brickSource,
+  brickHeight:brickHeightSource,concrete:concreteSource
+}).map(async ([name,src])=>{
+  const image=new Image();
+  image.src=src;
+  await image.decode();
+  photos[name]=image;
+}));
+function photo(name,color=true){
+  if(!photos[name])return null;
+  const map=new T.Texture(photos[name]);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.anisotropy=8;
+  if(color)map.colorSpace=T.SRGBColorSpace;
+  map.needsUpdate=true;
+  return map;
+}
+
 
 function texture(size,paint) {
   const canvas=document.createElement('canvas');
@@ -12,6 +40,44 @@ function texture(size,paint) {
   return texture;
 }
 
+const plankWidth=.118;
+const lengthInWidths=5;
+const repeatInWidths=20;
+const plankRepeat=plankWidth*repeatInWidths;
+
+function parquetTexture(relief=false){
+  return texture(1024,(ctx,size)=>{
+    ctx.scale(size/repeatInWidths,size/repeatInWidths);
+    ctx.fillStyle=relief?'#404040':'#302722';
+    ctx.fillRect(0,0,repeatInWidths,repeatInWidths);
+    const grain=photos.wood;
+    function plank(x,y,row,column,vertical){
+      ctx.save();ctx.translate(x,y);
+      if(vertical){ctx.translate(1,0);ctx.rotate(Math.PI/2);}
+      ctx.beginPath();ctx.rect(.006,.006,lengthInWidths-.012,.988);ctx.clip();
+      const seed=((row+repeatInWidths)%repeatInWidths)*31+((column+4)%2)*41+(vertical?19:0);
+      if(relief){
+        ctx.fillStyle='#dedede';ctx.fillRect(0,0,lengthInWidths,1);
+      }else if(grain){
+        const sw=grain.width*.46,sh=grain.height*.095;
+        ctx.drawImage(grain,(seed*103)%(grain.width-sw),(seed*137)%(grain.height-sh),sw,sh,0,0,lengthInWidths,1);
+        ctx.fillStyle=seed%3===0?'#ead9b210':'#20170e0a';
+        ctx.fillRect(0,0,lengthInWidths,1);
+      }else{
+        ctx.fillStyle='#594336';ctx.fillRect(0,0,lengthInWidths,1);
+      }
+      ctx.restore();
+    }
+    for(let row=-lengthInWidths;row<repeatInWidths+lengthInWidths;row++){
+      for(let column=-3;column<=3;column++){
+        const x=row+2*lengthInWidths*column;
+        plank(x,row,row,column,false);
+        plank(x+lengthInWidths-1,row-lengthInWidths,row,column,true);
+      }
+    }
+  });
+}
+
 function materials(colors) {
   const material=(color,map)=>new T.MeshStandardMaterial({color,map,roughness:.82});
   const grain=texture(256,(ctx,s)=>{
@@ -19,7 +85,7 @@ function materials(colors) {
     let seed=18;
     for(let i=0;i<6000;i++){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      ctx.fillStyle=seed%2?'#ffffff1c':'#00000008';
+      ctx.fillStyle=seed%2?'#ffffff1c':'#00000004';
       ctx.fillRect(seed%256,(seed>>>13)%256,2,2);
     }
   });
@@ -31,81 +97,132 @@ function materials(colors) {
       ctx.fillRect(x*s/columns+1,y*s/rows+1,s/columns-2,s/rows-2);
     }
   });
-  const wood=texture(512,(ctx,s)=>{
-    ctx.fillStyle='#3f281d';ctx.fillRect(0,0,s,s);
-    ctx.scale(s/16,s/16);
-    ctx.translate(8,8);ctx.rotate(Math.PI/4);ctx.translate(-8,-8);
-    const shades=['#654431','#79523a','#553926','#80553a','#6e4a35','#623e2d'];
-    function plank(x,y,vertical){
-      ctx.save();ctx.translate(x,y);
-      if(vertical){ctx.translate(1,0);ctx.rotate(Math.PI/2);}
-      ctx.fillStyle=shades[((x*31+y*17)%6+6)%6];ctx.fillRect(.024,.024,3.952,.952);
-      for(let j=0;j<20;j++){
-        ctx.fillStyle=j%3?'#220e081b':'#f8cb9724';
-        ctx.fillRect(.07,(j+.5)/21,3.84,.016+(j%3)*.008);
-      }
-      ctx.restore();
-    }
-    for(let k=-12;k<13;k++)for(let i=-16;i<32;i++){
-      plank(i+4*k,i,false);plank(i+4*k,i-4,true);
+  const steel=texture(256,(ctx,s)=>{
+    ctx.fillStyle='#666768';ctx.fillRect(0,0,s,s);
+    for(let i=0;i<s;i+=32){
+      ctx.fillStyle='#454748';ctx.fillRect(i,0,4,s);ctx.fillStyle='#888b8b';ctx.fillRect(i+4,0,3,s);
     }
   });
-  return {wall:material(colors.wall,grain),wood:material(colors.wood,wood),
+  const physical=(color,options)=>new T.MeshPhysicalMaterial({color,...options});
+  return {wall:physical(colors.wall,{roughness:.92,bumpMap:grain,bumpScale:.0015}),
+    wood:physical(new T.Color(colors.wood).multiply(new T.Color('#a5aeb6')),{map:parquetTexture(),bumpMap:parquetTexture(true),bumpScale:.00065,roughness:.45,clearcoat:.14,clearcoatRoughness:.53}),
     tile:material(colors.tile,tile(2,2)),emerald:material(colors.shower,tile(1,1)),
-    grass:material('#748453',grain),roof:material('#474841'),
-    white:material('#fff9ec'),dark:material('#3e4239'),
-    glass:new T.MeshStandardMaterial({color:'#bbdce1',transparent:true,opacity:.27,roughness:.2,depthWrite:false})};
+    grass:material('#73805a',grain),roof:physical('#999895',{map:steel,roughness:.64,side:T.DoubleSide}),
+    brick:physical('#c3b9b2',{map:photo('brick'),bumpMap:photo('brickHeight',false),bumpScale:.007,roughness:.57,clearcoat:.30,clearcoatRoughness:.48,side:T.DoubleSide}),
+    baseBrick:physical('#c38f7c',{map:photo('brick'),roughness:.92}),
+    concrete:physical('#c2c2bf',{map:photo('concrete'),bumpMap:grain,bumpScale:.010,roughness:1}),
+    trim:material('#ddd9cf'),entryDoor:physical('#594337',{map:grain,roughness:.43}),atticGlass:physical('#7f9da8',{roughness:.15,metalness:.43}),
+    white:material('#f5eee4'),dark:material('#37332e'),
+    glass:physical('#a9c2c8',{transparent:true,opacity:.14,roughness:.14,metalness:.3,depthWrite:false})};
+}
+
+function daylightEnvironment(){
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  const sky=ctx.createLinearGradient(0,0,0,256);
+  for(const [at,color] of [[0,'#83adc7'],[.42,'#c7dce5'],[.51,'#e6e3d6'],[.60,'#6b7558'],[1,'#575744']])
+    sky.addColorStop(at,color);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,512,256);
+  const sun=ctx.createRadialGradient(320,92,1,320,92,51);
+  sun.addColorStop(0,'#fff9e2');sun.addColorStop(.24,'#fff9e2b0');sun.addColorStop(1,'#fff9e200');
+  ctx.fillStyle=sun;ctx.fillRect(269,41,102,102);
+  const env=new T.CanvasTexture(canvas);
+  env.colorSpace=T.SRGBColorSpace;
+  env.mapping=T.EquirectangularReflectionMapping;
+  return env;
 }
 
 function build(state) {
   const scene=new T.Scene();
-  scene.background=new T.Color('#c6d9df');
+  scene.background=daylightEnvironment();
   scene.fog=new T.Fog('#c6d9df',24,65);
   const mat=materials(state.colors), obstacles=[], lightPositions=[];
-  scene.add(new T.HemisphereLight('#fff8e9','#88826f',2.2));
-  const sun=new T.DirectionalLight('#fff3dc',2);
-  sun.position.set(-7,16,-7);scene.add(sun);
+  const reflection=floorReflection(scene);
+  for(const material of [mat.brick,mat.glass,mat.atticGlass]){
+    material.envMap=scene.background;material.envMapIntensity=.70;
+  }
+  scene.add(new T.HemisphereLight('#fff7e9','#a49686',1.58));
+  const sun=new T.DirectionalLight('#fff1da',2.65);
+  sun.position.set(-10,8,-9);sun.target.position.set(5,0,7);
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-14,right:14,top:15,bottom:-15,near:.5,far:48});
+  sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;
+  scene.add(sun,sun.target);
   function box(x,y,z,w,h,d,m,parent=scene){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);
-    mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+    if(m===mat.brick||m===mat.baseBrick||m===mat.roof||m===mat.concrete){
+      const uv=mesh.geometry.attributes.uv;
+      const widths=[d,d,w,w,w,w],heights=[h,h,d,d,h,h];
+      for(let i=0;i<uv.count;i++){
+        const side=Math.floor(i/4);
+        uv.setXY(i,uv.getX(i)*widths[side]/1.04,uv.getY(i)*heights[side]/.94);
+      }
+    }
+    mesh.position.set(x,y,z);mesh.castShadow=!m.transparent;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   }
+  const entrance=new T.Vector2(5.97,15.02);
+  const sauna=new T.Vector2(...center(rooms.find(room=>room.id===2)));
+  const towardSauna=sauna.sub(entrance).normalize();
+  const across=new T.Vector2(-towardSauna.y,towardSauna.x);
+  const offset=new T.Vector2();
   function floor(shape,y,m,repeat=1){
     const geometry=new T.ShapeGeometry(new T.Shape(shape.map(([x,z])=>new T.Vector2(x,-z))));
     geometry.rotateX(-Math.PI/2);
     const positions=geometry.attributes.position,uv=geometry.attributes.uv;
-    for(let i=0;i<uv.count;i++) uv.setXY(i,positions.getX(i)/repeat,positions.getZ(i)/repeat);
+    for(let i=0;i<uv.count;i++){
+      const x=positions.getX(i),z=positions.getZ(i);
+      if(m===mat.wood){
+        offset.set(x,z).sub(entrance);
+        const along=offset.dot(towardSauna),side=offset.dot(across);
+        uv.setXY(i,(along+side)*Math.SQRT1_2/plankRepeat,(side-along)*Math.SQRT1_2/plankRepeat);
+      }
+      else uv.setXY(i,x/repeat,z/repeat);
+    }
     const mesh=new T.Mesh(geometry,m);
-    mesh.position.y=y;scene.add(mesh);
+    mesh.position.y=y;mesh.receiveShadow=true;scene.add(mesh);
   }
-  const [px,pz,pw,pd]=plot;
-  floor([[px,pz],[px+pw,pz],[px+pw,pz+pd],[px,pz+pd]],-.055,mat.grass,1.8);
-  box(5.96,-.037,16.3,1.5,.04,2.7,mat.tile);
   const collide=(x,z,w,d)=>obstacles.push([x-w/2,z-d/2,x+w/2,z+d/2]);
-  const roof=new T.Group();scene.add(roof);
-  box(outer[2]/2,3.13,outer[3]/2,outer[2]+.22,.25,outer[3]+.22,mat.roof,roof);
-  for(const [x,z] of [[.13,.14],[2.65,.14],[5.40,.14],[4.63,14.88],[7.32,14.88]]){
-    box(x,1.5,z,.20,3,.20,mat.wall);collide(x,z,.20,.20);
-  }
+  const roof=exterior({scene,box,mat,collide});
+  box(.13,height/2,.14,.24,height,.24,mat.brick);
+  collide(.13,.14,.24,.24);
+  const ceiling=new T.MeshStandardMaterial({color:'#f9f4eb',roughness:.9,side:T.DoubleSide});
+  box(5.72,height+.04,7.51,11.44,.08,15.02,ceiling);
   const items=new T.Group();scene.add(items);
   for(const room of rooms){
-    floor(room.shape,.003,mat[room.finish],room.finish==='tile'?1.2:1.55);
+    floor(room.shape,.003,mat[room.finish],room.finish==='tile'?1.2:1);
     if(room.outside) continue;
     const [cx,cz]=center(room);
-    box(cx,2.94,cz,.47,.09,.47,mat.white);
+    if(room.id===11)livingDetails({scene,box,mat,items});
+    else box(cx,height-.035,cz,.37,.075,.37,mat.white);
     lightPositions.push([cx,cz]);
     for(const wall of wallsOf(room)){
       function section(from,to,bottom,top,material=mat.wall,depth=wall.depth,solid=false){
         if(to<=from) return;
         const [x,z]=point(wall,(from+to)/2,-depth/2);
-        const mesh=box(x,(bottom+top)/2,z,to-from,top-bottom,depth,material);
+        const masonry=wall.depth>.22 && depth===wall.depth && !material.transparent;
+        const faces=masonry?[material,material,material,material,material,mat.brick]:material;
+        const mesh=box(x,(bottom+top)/2,z,to-from,top-bottom,depth,faces);
+        if(masonry){
+          const uv=mesh.geometry.attributes.uv;
+          for(let i=20;i<24;i++)uv.setXY(i,(wall.start[0]+wall.start[1]+from+uv.getX(i)*(to-from))/1.04,(bottom+uv.getY(i)*(top-bottom))/.94);
+        }
         mesh.rotation.y=-Math.atan2(wall.dz,wall.dx);
         if(material===mat.emerald){
           const uv=mesh.geometry.attributes.uv;
           for(let i=0;i<uv.count;i++) uv.setXY(i,(from+uv.getX(i)*(to-from))/.08,(bottom+uv.getY(i)*(top-bottom))/.25);
         }
-        if(solid) collide(x,z,wall.dx?to-from:depth,wall.dx?depth:to-from);
+        if(solid){
+          collide(x,z,wall.dx?to-from:depth,wall.dx?depth:to-from);
+          if(bottom===0){
+            const [bx,bz]=point(wall,(from+to)/2,.007);
+            const trim=box(bx,.045,bz,to-from,.09,.022,mat.white);
+            trim.rotation.y=mesh.rotation.y;
+          }
+        }
       }
       const wallMat=room.id===10 && wall.index===3?mat.emerald:mat.wall;
+      const boilerPortal=(room.id===11 && wall.index===1)||(room.id===3 && wall.index===3);
       let start=0;
       for(const opening of wall.openings.sort((a,b)=>a.center-b.center)){
         const {center,width,bottom,top}=opening;
@@ -114,15 +231,50 @@ function build(state) {
         section(left,right,top,height);
         if(bottom){
           section(left,right,0,bottom,wallMat,wall.depth,true);
-          section(left,right,bottom,top,mat.glass,.025);
-          for(const [a,b] of [[left,left+.045],[right-.045,right],[center-.022,center+.022]])
-            section(a,b,bottom,top,mat.white,.047);
-          section(left,right,bottom,bottom+.045,mat.white,.1);
-          section(left,right,top-.045,top,mat.white,.047);
+          const jamb=.057;
+          function member(start,end,low,high,depth,material,position=.67){
+            const [x,z]=point(wall,(start+end)/2,-wall.depth*position);
+            const mesh=box(x,(low+high)/2,z,end-start,high-low,depth,material);
+            mesh.rotation.y=-Math.atan2(wall.dz,wall.dx);
+          }
+          member(left+jamb,right-jamb,bottom+jamb,top-jamb,.018,mat.glass);
+          const mullions=width>1.3?[left+width/3,left+width*2/3]:[center];
+          for(const [a,b] of [[left,left+jamb],[right-jamb,right],...mullions.map(x=>[x-.021,x+.021])])
+            member(a,b,bottom,top,.09,mat.trim);
+          member(left-.03,right+.03,bottom,bottom+jamb,wall.depth+.10,mat.trim,.50);
+          member(left,right,top-jamb,top,.09,mat.trim);
         } else {
-          section(left,left+.026,0,top,mat.white,wall.depth);
-          section(right-.026,right,0,top,mat.white,wall.depth);
-          box(...doorThreshold(wall,center,width),mat.tile);
+          if(!boilerPortal){
+            section(left,left+.026,0,top,mat.white,wall.depth);
+            section(right-.026,right,0,top,mat.white,wall.depth);
+            box(...doorThreshold(wall,center,width),mat.tile);
+          }else if(room.id===11){
+            const fullDepth=.12;
+            section(left,left+.022,0,top,mat.wall,fullDepth);
+            section(right-.022,right,0,top,mat.wall,fullDepth);
+            const [px,pz]=point(wall,center,-fullDepth/2);
+            box(px,0,pz,fullDepth,.008,width,mat.tile);
+          }
+          if(room.id===11 && wall.index===0){
+            const fixed=right-width*.44;
+            section(fixed,right,0,top,mat.glass,.034);
+            section(left,right,top-.052,top,mat.dark,.10);
+            section(left,right,0,.026,mat.dark,.10);
+            section(fixed,fixed+.054,0,top,mat.dark,.10);
+            section(right-.048,right,0,top,mat.dark,.10);
+            section(fixed+.016,fixed+.042,.90,1.08,mat.trim,.055);
+            const [sx,sz]=point(wall,(fixed+right)/2,-.045);
+            collide(sx,sz,right-fixed,.09);
+          }
+          if(room.id===8 && wall.index===2){
+            const [hx,hz]=point(wall,right-.062,-.17);
+            const leaf=box(hx,top/2,hz,.084,top-.035,.86,mat.entryDoor);
+            const frame=box(hx-.012,top*.62,hz,.088,.85,.39,mat.dark);
+            leaf.rotation.y=.035;frame.rotation.y=.035;
+            box(hx+.047,top*.62,hz,.016,.78,.32,mat.atticGlass);
+            box(hx+.066,.96,hz-.28,.057,.032,.13,mat.trim);
+          }
+
         }
         start=right;
       }
@@ -141,11 +293,14 @@ function build(state) {
       }
     }
   }
+  const fixedObstacles=obstacles.length;
   for(const [id,, ,x,z,w,d,h,color,kind] of furniture){
     const f=state.furniture[id]??{w,d,h,color};
     const m=new T.MeshStandardMaterial({color:f.color,roughness:.72});
     const add=(dx,y,dz,width,high,depth,material=m)=>box(x+dx,y,z+dz,width,high,depth,material,items);
     const {w:W,d:D,h:H}=f;
+    const refined=livingFurniture({kind,f,x,z,items,box,mat,collide,material:m});
+    if(refined)continue;
     if(kind==='table'){
       add(0,H-.035,0,W,.07,D);
       for(const a of [-1,1])for(const b of [-1,1]) add(a*W*.4,H*.47,b*D*.36,.07,H-.07,.07,mat.dark);
@@ -165,13 +320,14 @@ function build(state) {
     collide(x,z,W,D);
   }
   const lights=Array.from({length:3},()=>{
-    const light=new T.PointLight('#ffecd0',15,6);scene.add(light);return light;
+    const light=new T.PointLight('#ffebd4',6.5,6);scene.add(light);return light;
   });
   function updateLights(x,z){
+    reflection.visible=x>.3&&x<7.6&&z>2.65&&z<8.65;
     lightPositions.sort(([a,b],[c,d])=>(a-x)**2+(b-z)**2-(c-x)**2-(d-z)**2);
-    lights.forEach((light,i)=>{const [cx,cz]=lightPositions[i];light.position.set(cx,2.72,cz);});
+    lights.forEach((light,i)=>{const [cx,cz]=lightPositions[i];light.position.set(cx,height-.58,cz);});
   }
-  return {scene,obstacles,items,roof,updateLights};
+  return {scene,obstacles,fixedObstacles,items,roof,updateLights};
 }
 
 function doorThreshold(wall,center,width){
@@ -188,20 +344,22 @@ function spawn(room){
   const [x,z]=center(room);
   const spots={1:[6.85,2.79],2:[8.68,2.80],4:[8.73,6.53],5:[10.20,6.58],
     6:[8.17,10.26],7:[8.20,13.89],8:[5.72,12.5],9:[3.92,13.65],
-    10:[2.45,10.28],11:[3.35,7.64],12:[3.65,2.52],13:[5.72,14.62]};
+    10:[2.45,10.28],11:[4.33,7.88],12:[3.65,2.52],13:[5.72,14.62]};
   return spots[room.id]??[x,z];
 }
 export function previews(state){
   const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
   renderer.setSize(520,292);
   renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   const {scene,roof,updateLights}=build(state);
   const camera=new T.PerspectiveCamera(76,520/292,.035,80);
   const images={};
   try{
     for(const room of rooms){
       const [x,z]=spawn(room),[cx,cz]=center(room);
-      roof.visible=!room.outside;
+      roof.visible=true;
       camera.position.set(x,1.54,z);
       camera.lookAt(Math.abs(x-cx)+Math.abs(z-cz)<.1?x+.45:cx,1.12,Math.abs(x-cx)+Math.abs(z-cz)<.1?z-.6:cz);
       updateLights(x,z);
@@ -212,10 +370,14 @@ export function previews(state){
   return images;
 }
 function dispose(scene,renderer){
-  const resources=new Set();
+  const resources=new Set([scene.background]);
   scene.traverse(obj=>{
     if(obj.geometry)resources.add(obj.geometry);
-    if(obj.material){resources.add(obj.material);if(obj.material.map)resources.add(obj.material.map);}
+    if(obj.material)for(const m of Array.isArray(obj.material)?obj.material:[obj.material]){
+      resources.add(m);if(m.map)resources.add(m.map);if(m.bumpMap)resources.add(m.bumpMap);
+    }
+    obj.shadow?.dispose();
+    if(obj.isReflector)obj.dispose();
   });
   resources.forEach(resource=>resource.dispose());
   renderer.dispose();
@@ -225,9 +387,11 @@ export function walk(root,state,initial,onRoom,onMode){
   const renderer=new T.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
   renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   renderer.domElement.setAttribute('aria-label','Вид от первого лица');
   root.prepend(renderer.domElement);
-  const {scene,obstacles,items,updateLights}=build(state);
+  const {scene,obstacles,fixedObstacles,items,updateLights}=build(state);
   const camera=new T.PerspectiveCamera(72,1,.04,85);
   camera.rotation.order='YXZ';
   const keys=new Set(), abort=new AbortController();
@@ -236,14 +400,14 @@ export function walk(root,state,initial,onRoom,onMode){
   let angle=0,pitch=0,previous=performance.now(),frame,drag=null,joy=null,jx=0,jy=0;
   function go(id){
     const room=rooms.find(room=>room.id===id);
-    const [x,z]=room?spawn(room):[5.72,16.6];
-    camera.position.set(x,1.64,z);
-    angle=room?.id===12?Math.PI:0;pitch=0;
+    const [x,z]=room?spawn(room):[5.97,22.0];
+    camera.position.set(x,1.64+elevation(x,z),z);
+    angle=room?.id===12?Math.PI:0;pitch=room?.id===11?-.08:0;
   }
   go(initial);
   items.visible=state.furnished;
   on(selector,'change',()=>{go(Number(selector.value));onRoom(Number(selector.value));selector.blur();});
-  on(toggle,'change',()=>{items.visible=toggle.checked;onMode(toggle.checked);toggle.blur();});
+  on(toggle,'change',()=>{items.visible=toggle.checked;renderer.shadowMap.needsUpdate=true;onMode(toggle.checked);toggle.blur();});
   on(window,'blur',()=>keys.clear());
   on(window,'keydown',event=>{
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(event.code)||event.target.closest('select, input'))return;
@@ -284,7 +448,7 @@ export function walk(root,state,initial,onRoom,onMode){
     const r=.15;
     if(x<plot[0]+r||z<plot[1]+r||x>plot[0]+plot[2]-r||z>plot[1]+plot[3]-r)return false;
     return !obstacles.some(([a,b,c,d],index)=>(
-      (items.visible||index<obstacles.length-furniture.length)&&x>a-r&&x<c+r&&z>b-r&&z<d+r));
+      (items.visible||index<fixedObstacles)&&x>a-r&&x<c+r&&z>b-r&&z<d+r));
   }
   function animate(now){
     const dt=Math.min(.04,(now-previous)/1000);previous=now;
@@ -292,12 +456,13 @@ export function walk(root,state,initial,onRoom,onMode){
     angle+=turn*dt*1.65;
     const forward=Number(keys.has('ArrowUp')||keys.has('KeyW'))-Number(keys.has('ArrowDown')||keys.has('KeyS'))-jy;
     const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+jx;
-    const step=2.1*dt/Math.max(1,Math.hypot(forward,side));
+    const step=3.0*dt/Math.max(1,Math.hypot(forward,side));
     const dx=(side*Math.cos(angle)-forward*Math.sin(angle))*step;
     const dz=(-forward*Math.cos(angle)-side*Math.sin(angle))*step;
     const p=camera.position;
     if(free(p.x+dx,p.z))p.x+=dx;
     if(free(p.x,p.z+dz))p.z+=dz;
+    p.y=T.MathUtils.damp(p.y,1.64+elevation(p.x,p.z),12,dt);
     camera.rotation.set(pitch,angle,0,'YXZ');
     updateLights(p.x,p.z);
     renderer.render(scene,camera);

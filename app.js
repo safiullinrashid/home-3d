@@ -1,9 +1,9 @@
-import {rooms,outer,fixtures,wallsOf,point,blocked,furniture} from './house.js';
-import {center,previews,walk} from './scene.js';
+import {rooms,outer,fixtures,wallsOf,point,blocked,furniture,height,unfinishedHeight} from './house.js';
+import {center,previews,walk,textureReady} from './scene.js';
 
 const defaults={
   heights:{socket:30,switch:90},
-  colors:{wall:'#f0e9db',wood:'#ffffff',tile:'#a4a5a2',shower:'#26735a'},
+  colors:{wall:'#eae4d7',wood:'#ffffff',tile:'#a4a5a2',shower:'#26735a'},
   furniture:{},points:[],furnished:true
 };
 const storageKey='home-3d-v1';
@@ -44,11 +44,14 @@ function show(view){
       '></label></div><div class="help">↑ ↓ идти · ← → поворот · обзор перетаскиванием</div><button type="button" class="joystick" aria-label="Джойстик движения"><i></i></button></div>';
     const root=app.firstElementChild;
     root.style.setProperty('--header',document.querySelector('.top').offsetHeight+'px');
-    try{cleanup=walk(root,state,roomId,id=>{roomId=id;wallIndex=0;editId=null;},value=>{state.furnished=value;save();});}
-    catch(error){
-      console.error(error);
-      app.innerHTML='<div class="wrap"><h1>Прогулка 3D</h1><p class="error">Не удалось запустить WebGL. Откройте приложение в браузере с аппаратным ускорением.</p><button data-view="plan">Открыть план 2D</button></div>';
-    }
+    textureReady.then(()=>{
+      if(!root.isConnected)return;
+      try{cleanup=walk(root,state,roomId,id=>{roomId=id;wallIndex=0;editId=null;},value=>{state.furnished=value;save();});}
+      catch(error){
+        console.error(error);
+        app.innerHTML='<div class="wrap"><h1>Прогулка 3D</h1><p class="error">Не удалось запустить WebGL. Откройте приложение в браузере с аппаратным ускорением.</p><button data-view="plan">Открыть план 2D</button></div>';
+      }
+    });
   }
 }
 
@@ -57,8 +60,10 @@ function home(){
     '<article class="card"><div class="preview" data-preview="'+room.id+'"></div><section><small class="meta">№ '+room.id+' · '+num(room.area)+' м²</small><h2>'+room.name+
     '</h2><div class="actions"><button data-room="'+room.id+'" data-view="plan">План 2D</button><button class="primary" data-room="'+room.id+'" data-view="walk">Войти в 3D</button></div></section></article>').join('')+
     '</div></div>';
-  requestAnimationFrame(()=>{
-    if(current!=='home')return;
+  const grid=app.querySelector('.cards');
+  requestAnimationFrame(async()=>{
+    await textureReady;
+    if(!grid.isConnected)return;
     if(!images){
       try{images=previews(state);}catch(error){console.error(error);return;}
     }
@@ -104,7 +109,7 @@ function plan(room){
     (wall?'<label>Стена<select id="wall">'+walls.map(w=>option(w.index,'Стена '+(w.index+1)+' · '+num(w.size*100)+' см',wall.index)).join('')+'</select></label>'+
       '<form id="point-form" class="stack"><label>Устройство<select name="type">'+Object.entries(fixtures).map(([v,n])=>option(v,n,type)).join('')+
       '</select></label><div class="fields"><label>От начала, см<input type="number" step=".1" name="offset" required min="0" max="'+Math.round(wall.size*1000)/10+'" value="'+(entry?.offset??'')+
-      '"></label><label>Высота, см<input name="height" type="number" step=".1" required min="0" max="295" value="'+(entry?.custom??state.heights[type])+'"></label></div>'+
+      '"></label><label>Высота, см<input name="height" type="number" step=".1" required min="0" max="'+Math.round(height*100-5)+'" value="'+(entry?.custom??state.heights[type])+'"></label></div>'+
       '<label>Источник высоты<select name="source">'+option('default','Из настроек',entry?.custom!=null?'custom':'default')+
       option('custom','Своя',entry?.custom!=null?'custom':'default')+'</select></label><div class="actions"><button class="primary">'+(entry?'Сохранить':'Добавить')+
       '</button>'+(entry?'<button type="button" data-cancel>Отмена</button>':'')+'</div><small class="error" id="form-error" role="status"></small></form>':
@@ -137,16 +142,17 @@ function settings(room){
   roomId=room.id;
   const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Серая плитка',shower:'Плитка душевой'};
   const titles={w:'Ширина, см',d:'Глубина, см',h:'Высота, см'};
+  const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155}};
   app.innerHTML='<div class="wrap"><h1>Настройки дома</h1><p class="intro">Изменения сохраняются в этом браузере после нажатия кнопки.</p><form id="settings" class="stack">'+
     '<div class="panel"><h2>Высота от чистого пола</h2><div class="fields">'+Object.entries(fixtures).map(([key,title])=>
-      '<label>'+title+', см<input type="number" min="0" max="295" step=".1" required name="'+key+'" value="'+state.heights[key]+'"></label>').join('')+
+      '<label>'+title+', см<input type="number" min="0" max="'+Math.round(height*100-5)+'" step=".1" required name="'+key+'" value="'+state.heights[key]+'"></label>').join('')+
     '</div></div><div class="panel"><h2>Отделка</h2><div class="fields">'+Object.entries(colors).map(([key,title])=>
       '<label>'+title+'<input type="color" name="'+key+'" value="'+safeColor(state.colors[key])+'"></label>').join('')+
-    '</div></div><div class="panel stack"><h2>Мебель</h2><label>Помещение<select id="room">'+chooseRoom(room.id)+'</select></label>'+
+    '</div></div><div class="panel stack"><h2>Мебель</h2><small>Потолок в модели — '+num(height)+' м. До натяжного потолка — '+num(unfinishedHeight)+' м.</small><label>Помещение<select id="room">'+chooseRoom(room.id)+'</select></label>'+
     furniture.filter(item=>item[1]===room.id).map(([id,,name,,,w,d,h,color])=>{
       const f=state.furniture[id]??{w,d,h,color};
       return '<fieldset><legend>'+name+'</legend><div class="fields">'+Object.entries(titles).map(([key,title])=>
-        '<label>'+title+'<input type="number" required min="5" max="'+(key==='h'?290:450)+'" step="1" name="'+id+'-'+key+'" value="'+Math.round(f[key]*100)+'"></label>').join('')+
+        '<label>'+title+'<input type="number" required min="5" max="'+(key==='h'?Math.round(height*100):(kitchenLimits[id]?.[key]??450))+'" step="1" name="'+id+'-'+key+'" value="'+Math.round(f[key]*100)+'"></label>').join('')+
         '<label>Цвет<input type="color" name="'+id+'-color" value="'+safeColor(f.color)+'"></label></div></fieldset>';
     }).join('')+
     (furniture.some(item=>item[1]===room.id)?'':'<small>В этом помещении пока нет мебели.</small>')+
