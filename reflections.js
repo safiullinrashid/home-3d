@@ -1,4 +1,4 @@
-import {CircleGeometry,PlaneGeometry} from './vendor/three.module.min.js';
+import {Shape,ShapeGeometry,PlaneGeometry} from './vendor/three.module.min.js';
 import {Reflector} from './vendor/Reflector.js';
 
 let renderingReflection=false;
@@ -11,11 +11,20 @@ function preventNestedReflection(reflection){
   };
   return reflection;
 }
+export function arch(width,height){
+  const r=width/2,y=Math.max(0,(height-width)/2);
+  const outline=new Shape();
+  outline.absarc(0,y,r,0,Math.PI,false);
+  outline.lineTo(-r,-y);
+  outline.absarc(0,-y,r,Math.PI,2*Math.PI,false);
+  outline.closePath();
+  return new ShapeGeometry(outline,24);
+}
 export function ovalMirror(width,height){
-  const mirror=preventNestedReflection(new Reflector(new CircleGeometry(1,48),{
-    color:0xbfc6c9,textureWidth:256,textureHeight:320,clipBias:.001,multisample:0
+  const mirror=preventNestedReflection(new Reflector(arch(width,height),{
+    color:0xbfc6c9,textureWidth:512,textureHeight:640,clipBias:.001,multisample:0
   }));
-  mirror.scale.set(width/2,height/2,1);
+
   return mirror;
 }
 

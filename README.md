@@ -15,7 +15,7 @@ python3 -m http.server 8000
 ## Бесплатная публикация на GitHub Pages
 
 1. Создайте на GitHub публичный репозиторий `home-3d` или откройте уже подключённый репозиторий. На тарифе GitHub Free публикация из ветки доступна для публичных репозиториев.
-2. В PhpStorm откройте окно Commit, включите `index.html`, `app.js`, `house.js`, `scene.js`, `living.js`, `exterior.js`, `interiors.js`, `cabinet-detail.js`, `vegetation.js`, `lawn.js`, `reflections.js`, `style.css`, `site.js`, `package.json`, `package-lock.json`, `vendor/`, `textures/`, `.nojekyll`, `.gitignore` и `README.md`. Сделайте Commit и Push в ветку `main`. Технический паспорт остаётся локально.
+2. В PhpStorm откройте окно Commit, включите `index.html`, `app.js`, `house.js`, `scene.js`, `living.js`, `exterior.js`, `interiors.js`, `finishes.js`, `decor.js`, `cabinet-detail.js`, `vegetation.js`, `lawn.js`, `reflections.js`, `style.css`, `site.js`, `package.json`, `package-lock.json`, `vendor/`, `textures/`, `.nojekyll`, `.gitignore` и `README.md`. Сделайте Commit и Push в ветку `main`. Технический паспорт остаётся локально.
 3. Откройте на GitHub настройки репозитория **Settings → Pages**. В **Build and deployment** выберите **Deploy from a branch**, затем `main` и `/ (root)`. Нажмите **Save**.
 4. Дождитесь публикации во вкладке **Actions**. Откройте ссылку из **Settings → Pages**. Для репозитория проекта адрес имеет вид `https://ИМЯ-ПОЛЬЗОВАТЕЛЯ.github.io/home-3d/`.
 5. Для обновлений сделайте Commit и Push в `main`. GitHub Pages опубликует изменения автоматически.
@@ -38,6 +38,10 @@ python3 -m http.server 8000
 
 `house.js` содержит геометрию, проёмы и предметы. В `scene.js` находятся материалы и 3D-навигация. Гостиная по расстановке адаптирована к размерам из техпаспорта. Фасад, мебель и материалы смоделированы по референсам. Видимый цоколь у главного фасада — около 65 см слева и 40 см справа при взгляде с улицы. Three.js 0.170.0 поставляется локально, лицензия MIT лежит в `vendor/`.
 
+Плитка на полу и стенах имеет шаг 60 × 60 см. По краям помещений предусмотрена подрезка. Карты камня, керамики и контактных теней создаются в `finishes.js`. Шторы, текстиль и декоративный свет собраны в `decor.js`. Тёмная ёлочка остаётся напольным покрытием в жилых помещениях. Основные фасады выполнены в светлых тонах.
+
+Санузел № 4 открывается из спальни родителей № 6. Напротив входа слева находится тумба с раковиной, справа — подвесной унитаз. Это вариант расстановки, а не схема подключения коммуникаций. Цвета и размеры в настройках хранятся локально. При переходе с предыдущей версии автоматически обновляются значения, совпадающие с прежними стандартными.
+
 ## Обновление кода
 
 После изменения исходного JavaScript или Three.js пересоберите `site.js` и добавьте его в тот же коммит.
@@ -54,5 +58,5 @@ npm run build
 - [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) и [Oak Veneer 05](https://polyhaven.com/a/oak_veneer_05) — разные дубовые текстуры с дугами годовых колец. Рисунок пола собирается из планок 590 × 118 мм по формату [клеевого кварцвинила Norland](https://www.norland.ru/catalog/kvartsvinil/elochka/).
 - [Dark Brick Wall](https://polyhaven.com/a/dark_brick_wall) — фасад и рельеф кладки.
 - [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) — открытый бетон.
-
-- [Marble 01](https://polyhaven.com/a/marble_01), [Wood Table](https://polyhaven.com/a/wood_table) и [Leafy Grass](https://polyhaven.com/a/leafy_grass) — отделка санузлов, древесина мебели и основание газона.
+- [Leafy Grass](https://polyhaven.com/a/leafy_grass) — основание газона.
+- [Meadow](https://polyhaven.com/a/meadow) — фон за границами участка и карта окружения для отражений.

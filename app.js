@@ -3,8 +3,8 @@ import {center,previews,walk,textureReady} from './scene.js';
 
 const defaults={
   heights:{socket:30,switch:90},
-  colors:{wall:'#eae4d7',wood:'#ffffff',tile:'#a4a5a2',shower:'#26735a'},
-  furniture:{},points:[],furnished:true,layoutVersion:2
+  colors:{wall:'#d9c9b9',wood:'#ffffff',tile:'#a4a5a2',shower:'#26735a'},
+  furniture:{},points:[],furnished:true,layoutVersion:3
 };
 const storageKey='home-3d-v1';
 function createId(){
@@ -21,7 +21,23 @@ try{
       for(const [id,,,,,w,d,h] of furniture){
         if(resized.has(id)&&state.furniture[id])Object.assign(state.furniture[id],{w,d,h});
       }
-      state.layoutVersion=2;
+    }
+    if((saved.layoutVersion??1)<3){
+      // Upgrade only former defaults. Keep custom finishes and measurements.
+      const oldColors={'living-media':'#9b795a','living-coffee':'#8a6c51','living-dining':'#987456',
+        'living-cabinets':'#a59a89','living-island':'#a59a89',sink:'#9b795a','bath-store':'#a08467',
+        vanity:'#9e7d5e',bench:'#b68b5c','sauna-back':'#ba9568','vestibule-bench':'#a58360'};
+      const sizes={bench:[.65,2.38,.72],vanity:[.62,.43,.84],wc4:[.38,.51,.42],'bath-store':[.47,.29,.88]};
+      for(const [id,,,,,w,d,h,color] of furniture){
+        const item=state.furniture[id];
+        if(!item)continue;
+        if(item.color===oldColors[id])item.color=color;
+        if(sizes[id])['w','d','h'].forEach((key,i)=>{
+          if(item[key]===sizes[id][i])item[key]=[w,d,h][i];
+        });
+      }
+      if(state.colors.wall==='#eae4d7')state.colors.wall=defaults.colors.wall;
+      state.layoutVersion=3;
       save();
     }
   }
@@ -66,7 +82,8 @@ function show(view){
 }
 
 function home(){
-  app.innerHTML='<div class="wrap"><h1>Комнаты дома</h1><p class="intro">1 этаж · 13 помещений · участок 10 соток</p><div class="cards">'+rooms.map(room=>
+  const tour=[11,6,10,8,7,9,4,5,1,2,3,12,13].map(byId);
+  app.innerHTML='<div class="wrap"><div class="gallery-head"><h1>Комнаты дома</h1><p class="intro">1 этаж ・ 13 помещений ・ 10 соток</p></div><div class="cards">'+tour.map(room=>
     '<article class="card"><div class="preview" data-preview="'+room.id+'"></div><section><small class="meta">№ '+room.id+' · '+num(room.area)+' м²</small><h2>'+room.name+
     '</h2><div class="actions"><button data-room="'+room.id+'" data-view="plan">План 2D</button><button class="primary" data-room="'+room.id+'" data-view="walk">Войти в 3D</button></div></section></article>').join('')+
     '</div></div>';
@@ -75,7 +92,11 @@ function home(){
     await textureReady;
     if(!grid.isConnected)return;
     if(!images){
-      try{images=previews(state);}catch(error){console.error(error);return;}
+      try{
+        const renders=await previews(state,grid,tour);
+        if(renders)images=renders;
+      }catch(error){console.error(error);}
+      return;
     }
     app.querySelectorAll('[data-preview]').forEach(node=>{
       const img=new Image();
@@ -150,7 +171,7 @@ function plan(room){
 
 function settings(room){
   roomId=room.id;
-  const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Серая плитка',shower:'Плитка душевой'};
+  const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Камень 60 × 60 см',shower:'Акцентная плитка 60 × 60 см'};
   const titles={w:'Ширина, см',d:'Глубина, см',h:'Высота, см'};
   const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155},'wardrobe-open':{w:169,d:148},'hall-closet':{w:227,d:60}};
   app.innerHTML='<div class="wrap"><h1>Настройки дома</h1><p class="intro">Изменения сохраняются в этом браузере после нажатия кнопки.</p><form id="settings" class="stack">'+
@@ -210,7 +231,7 @@ document.addEventListener('click',event=>{
   const el=event.target.closest('button,[data-wall],[data-select]');
   if(!el)return;
   if(el.dataset.room){roomId=Number(el.dataset.room);wallIndex=0;editId=null;}
-  if(el.dataset.view)show(el.dataset.view);
+  if(el.dataset.view){show(el.dataset.view);window.scrollTo(0,0);}
   if(el.dataset.select){roomId=Number(el.dataset.select);wallIndex=0;editId=null;show('plan');}
   if(el.dataset.wall!=null){wallIndex=Number(el.dataset.wall);editId=null;show('plan');}
   if(el.dataset.edit){

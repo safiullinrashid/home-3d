@@ -38,9 +38,9 @@ export function exterior({scene,box,mat,collide}){
   brickEnvelope({box,mat,collide});
   // Close the masonry returns at both ends of the terrace-side wall.
   box(5.71,height/2,.247,.54,height,.50,mat.brick);
-  box(5.71,height/2,3.376,.54,height,.45,mat.brick);
+  box(5.71,height/2,3.291,.54,height,.28,mat.brick);
   collide(5.71,.247,.54,.50);
-  collide(5.71,3.376,.54,.45);
+  collide(5.71,3.291,.54,.28);
   const roof=new T.Group();scene.add(roof);
   function face(vertices,material,parent=roof){
     const geometry=new T.BufferGeometry();
@@ -110,7 +110,7 @@ export function exterior({scene,box,mat,collide}){
     beam([x,height-.1,depth+.02],[x,e-.02,depth+.37],.085,mat.trim);
   }
 
-  addTrees(scene,ground,mat.walnut.map);
+  addTrees(scene,ground,mat.oak.map);
   return roof;
 }
 

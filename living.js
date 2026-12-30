@@ -1,16 +1,19 @@
 import * as T from './vendor/three.module.min.js';
+import {contact,wash,pottery,drapes} from './decor.js';
 import {height} from './house.js';
 
 export function rounded(w,h,d,r){
   const radius=Math.min(r,w/2-.001,h/2-.001,d/2-.001);
-  const g=new T.BoxGeometry(w,h,d,5,5,5);
+  const g=new T.BoxGeometry(1,1,1,7,7,7);
   const position=g.attributes.position, normal=g.attributes.normal;
   const half=new T.Vector3(w/2-radius,h/2-radius,d/2-radius);
-  const v=new T.Vector3(),inside=new T.Vector3(),n=new T.Vector3(),low=half.clone().negate();
+  const v=new T.Vector3(),inside=new T.Vector3(),n=new T.Vector3();
   for(let i=0;i<position.count;i++){
     v.fromBufferAttribute(position,i);
-    inside.copy(v).clamp(low,half);
-    n.subVectors(v,inside).normalize();v.copy(inside).addScaledVector(n,radius);
+    inside.set(Math.sign(v.x)*half.x,Math.sign(v.y)*half.y,Math.sign(v.z)*half.z);
+    const edge=value=>Math.sign(value)*Math.max(0,Math.abs(value)-1/14-.00001);
+    n.set(edge(v.x),edge(v.y),edge(v.z)).normalize();
+    v.copy(inside).addScaledVector(n,radius);
     position.setXYZ(i,v.x,v.y,v.z);normal.setXYZ(i,n.x,n.y,n.z);
   }
   return g;
@@ -38,11 +41,13 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
   }
   const add=(dx,y,dz,w,h,d,m=finish)=>box(x+dx,y,z+dz,w,h,d,m,items);
   const soft=(dx,y,dz,w,h,d,r,m=finish)=>mesh(rounded(w,h,d,r),m,x+dx,y,z+dz,items);
-  const wood=mat.walnut.clone();wood.color.set('#a78d72');
-  const stone=mat.marble.clone();stone.color.set('#d6c5af');
+  const wood=mat.oak.clone();wood.color.set('#f5e1c4');
+  const stone=mat.countertop;
   const bronze=material('#6e5d45',.36);
   const glow=new T.MeshStandardMaterial({color:'#fff2d6',emissive:'#ffbc6c',emissiveIntensity:1.75});
   if(kind==='sectional'){
+    contact(items,x,.026,z-.18,w*.93,d*.72,.45);
+    contact(items,x-w*.32,.026,z-d*.77,w*.36,d*.87,.42);
     const chaiseW=w*.35,chaiseD=d*.81;
     const cushion=finish.clone();cushion.color.offsetHSL(.005,-.025,.045);
     soft(0,h*.23,0,w,h*.36,d,.09);
@@ -62,6 +67,9 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
   }
   if(kind==='media'){
     add(0,h*.24,0,w,h*.15,d);
+    for(const sign of [-1,1])add(sign*w/6,h*.24,d/2,.006,h*.15,.005,bronze);
+    wash(items,x,h*.165,3.626,w*1.29,.94,.87);
+    wash(items,x,.009,z+d*.38,w*1.38,1.3,.57,0,true);
     add(0,h*.32,0,w,.022,d,wood);
     add(0,h*.165,0,w*.91,.015,.045,glow);
     add(0,h*.76,-d*.42,w*.89,h*.49,.042,mat.dark);
@@ -69,6 +77,14 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
     add(0,h*.76,-d*.42+.026,w*.855,h*.452,.016,screen);
   }
   if(kind==='round'||kind==='dining'){
+    finish.map=mat.oak.map;
+    finish.color.lerp(new T.Color('#fffbef'),.64);
+    contact(items,x,kind==='round'?.027:.008,z,w*.55,d*.55,.53,true);
+    if(kind==='round'){
+      add(.105,h+.015,.04,.235,.03,.17,mat.white);
+      add(.11,h+.041,.04,.204,.023,.163,mat.trim).rotation.y=.14;
+      pottery(items,x-.118,h,z-.04,.51);
+    }
     const top=mesh(cylinder(.5,.052),finish,x,h-.025,z,items);
     top.scale.set(w,1,d);
     mesh(new T.CylinderGeometry(Math.min(w,d)*.15,Math.min(w,d)*.225,h-.045,32),wood,x,(h-.045)/2,z,items);
@@ -92,8 +108,12 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
         const angle=i*Math.PI/3,group=new T.Group();
         group.position.set(x+Math.sin(angle)*(w*.5+.24),0,z+Math.cos(angle)*(d*.5+.24));
         group.rotation.y=angle;items.add(group);
+        contact(group,0,.006,0,.46,.43,.27,true);
         mesh(rounded(.42,.10,.41,.068),linen,0,.46,0,group);
-        const back=mesh(rounded(.42,.32,.073,.035),linen,0,.63,.183,group);
+        const shell=rounded(.44,.364,.088,.043),pos=shell.attributes.position;
+        for(let j=0;j<pos.count;j++)pos.setZ(j,pos.getZ(j)-1.81*pos.getX(j)**2);
+        shell.computeVertexNormals();
+        const back=mesh(shell,linen,0,.66,.20,group);
         back.rotation.x=.12;
         for(const a of [-1,1])for(const b of [-1,1])
           mesh(cylinder(.017,.42),wood,a*.145,.22,b*.14,group);
@@ -114,7 +134,15 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
         add(-w*.205,h+.51,dz,.026,.014,d/bays-.012,glow);
       }
     }
+    wash(items,x-w*.44,.012,z,d*1.10,.96,.53,-Math.PI/2,true);
     if(fitted){
+      wash(items,x+w*.345,h+.49,z,d*1.15,1.18,.88,-Math.PI/2);
+      wash(items,x,h+.005,z,d*1.05,w*1.25,.25,-Math.PI/2,true);
+      for(let j=0;j<3;j++){
+        const dz=d*(j*.041-.035);
+        mesh(cylinder(.045,.17),j===0?mat.dark:stone,x+w*.22,h+.085,z+dz,items);
+        mesh(cylinder(.014,.079),bronze,x+w*.22,h+.201,z+dz,items);
+      }
       if(h<height-.56)add(w*.37,h+.265,0,.018,.49,d,stone);
       add(-w*.045,h+.005,d*.24,w*.67,.016,d*.19,mat.dark);
       for(const a of [-1,1])for(const b of [-1,1]){
@@ -126,6 +154,10 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
       faucet.rotation.y=Math.PI/2;
       mesh(cylinder(.012,.17),bronze,x+w*.16,h+.085,z-d*.20+.08,items);
     }else{
+      pottery(items,x,h+.004,z-d*.28,.84);
+      const bowl=mesh(new T.LatheGeometry([[0,0],[.062,0],[.11,.023],[.135,.069],[.129,.071],[.073,.018],[0,.016]].map(a=>new T.Vector2(...a)),36),bronze,x,h+.004,z+.08,items);
+      const pear=material('#acaa54',.42);
+      for(let i=0;i<6;i++)mesh(new T.SphereGeometry(.044,15,12),pear,x+Math.cos(i*1.26)*(i===5?0:.07),h+(i===5?.13:.074),bowl.position.z+Math.sin(i*1.26)*(i===5?0:.07),items);
       add(-w*.44,.072,0,.020,.019,d*.93,glow);
     }
   }
@@ -137,11 +169,10 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
 export function livingDetails({scene,box,mat,items}){
   const metal=material('#332c26',.36);
   const linen=mat.fabric.clone();linen.color.set('#b5a590');
-  const rug=material('#b2a796',1);
+  const rug=mat.fabric.clone();rug.color.set('#c6b5a1');
   const warm=new T.MeshStandardMaterial({color:'#fff3df',emissive:'#ffc78a',emissiveIntensity:1.3});
-  const sheer=new T.MeshPhysicalMaterial({color:'#f9eee2',roughness:.85,transparent:true,opacity:.37,side:T.DoubleSide,depthWrite:false});
   box(2.10,.014,6.60,2.60,.022,2.42,rug,items);
-  box(7.0,.008,6.65,.71,.011,2.96,mat.tile);
+  box(6.76,.006,6.68,1.20,.006,3.00,mat.tile);
   const pendantX=4.33,pendantZ=5.22;
   mesh(cylinder(.072,.02),metal,pendantX,height-.012,pendantZ,scene);
   mesh(cylinder(.008,.44),metal,pendantX,height-.22,pendantZ,scene);
@@ -152,22 +183,8 @@ export function livingDetails({scene,box,mat,items}){
   for(const x of [1.32,2.72,4.56])for(const z of [4.23,7.44])
     mesh(cylinder(.033,.014),warm,x,height-.009,z,scene);
 
-  function curtain(x,z,width,rot,material){
-    const geometry=new T.PlaneGeometry(width,height-.10,Math.ceil(width*82),8);
-    const p=geometry.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const a=p.getX(i),v=(p.getY(i)+height/2)/height;
-      p.setZ(i,Math.sin(a*112)*(.031+.011*(1-v))+Math.cos(a*31)*.009);
-    }
-    geometry.computeVertexNormals();
-    const m=mesh(geometry,material,x,(height-.10)/2+.035,z,items);
-    m.rotation.y=rot;
-  }
-  linen.side=T.DoubleSide;
-  for(const x of [2.83,4.78]){
-    curtain(x,3.80,.31,0,linen);curtain(x+(x<3.8?.22:-.22),3.76,.25,0,sheer);
-  }
-  for(const z of [4.88,6.84]){
-    curtain(.66,z,.31,Math.PI/2,linen);curtain(.62,z+(z<5.8?.20:-.20),.28,Math.PI/2,sheer);
-  }
+  drapes(items,mat,3.82,3.71,1.93,0,.405);
+  drapes(items,mat,.58,5.86,1.90,Math.PI/2,.41);
+  pottery(items,.879,.004,4.34,1.95);
+  contact(items,.879,.007,4.34,.57,.53,.58,true);
 }
