@@ -3,14 +3,15 @@ import {rooms,plot,height,wallsOf,point,furniture} from './house.js';
 import {exterior,elevation} from './exterior.js';
 import {livingFurniture,livingDetails} from './living.js';
 import {floorReflection} from './reflections.js';
-import woodSource from './textures/wood-grain.jpg';
+import oakCrownSource from './textures/oak-crown.jpg';
+import oakSwirlsSource from './textures/oak-swirls.jpg';
 import brickSource from './textures/brick.jpg';
 import brickHeightSource from './textures/brick-height.jpg';
 import concreteSource from './textures/concrete.jpg';
 
 const photos={};
 export const textureReady=Promise.allSettled(Object.entries({
-  wood:woodSource,brick:brickSource,
+  oakCrown:oakCrownSource,oakSwirls:oakSwirlsSource,brick:brickSource,
   brickHeight:brickHeightSource,concrete:concreteSource
 }).map(async ([name,src])=>{
   const image=new Image();
@@ -42,35 +43,58 @@ function texture(size,paint) {
 
 const plankWidth=.118;
 const lengthInWidths=5;
-const repeatInWidths=20;
+const repeatInWidths=60;
+const columnsPerRepeat=repeatInWidths/(2*lengthInWidths);
 const plankRepeat=plankWidth*repeatInWidths;
 
 function parquetTexture(relief=false){
-  return texture(1024,(ctx,size)=>{
+  return texture(relief?1024:2048,(ctx,size)=>{
     ctx.scale(size/repeatInWidths,size/repeatInWidths);
-    ctx.fillStyle=relief?'#404040':'#302722';
+    ctx.fillStyle=relief?'#404040':'#413124';
     ctx.fillRect(0,0,repeatInWidths,repeatInWidths);
-    const grain=photos.wood;
     function plank(x,y,row,column,vertical){
       ctx.save();ctx.translate(x,y);
       if(vertical){ctx.translate(1,0);ctx.rotate(Math.PI/2);}
       ctx.beginPath();ctx.rect(.006,.006,lengthInWidths-.012,.988);ctx.clip();
-      const seed=((row+repeatInWidths)%repeatInWidths)*31+((column+4)%2)*41+(vertical?19:0);
+      const rowIndex=(row+repeatInWidths)%repeatInWidths;
+      const columnIndex=(column+2*columnsPerRepeat)%columnsPerRepeat;
+      let seed=Math.imul(rowIndex+13,73856093)^Math.imul(columnIndex+1,19349663)^(vertical?83492791:0);
+      const random=()=>{
+        seed=(Math.imul(seed,1664525)+1013904223)|0;
+        return (seed>>>0)/4294967296;
+      };
       if(relief){
         ctx.fillStyle='#dedede';ctx.fillRect(0,0,lengthInWidths,1);
-      }else if(grain){
-        const sw=grain.width*.46,sh=grain.height*.095;
-        ctx.drawImage(grain,(seed*103)%(grain.width-sw),(seed*137)%(grain.height-sh),sw,sh,0,0,lengthInWidths,1);
-        ctx.fillStyle=seed%3===0?'#ead9b210':'#20170e0a';
-        ctx.fillRect(0,0,lengthInWidths,1);
       }else{
-        ctx.fillStyle='#594336';ctx.fillRect(0,0,lengthInWidths,1);
+        const crown=random()<.60;
+        const grain=crown?photos.oakCrown:photos.oakSwirls;
+        if(grain){
+          const sw=grain.width*(crown?.13+random()*.08:.59+random()*.24);
+          const sh=grain.height*(crown?.42+random()*.23:.16+random()*.09);
+          const sx=random()*(grain.width-sw),sy=random()*(grain.height-sh);
+          ctx.save();
+          if(random()<.5){ctx.translate(lengthInWidths,0);ctx.scale(-1,1);}
+          if(random()<.5){ctx.translate(0,1);ctx.scale(1,-1);}
+          if(crown){
+            ctx.translate(0,1);ctx.rotate(-Math.PI/2);
+            ctx.drawImage(grain,sx,sy,sw,sh,0,0,1,lengthInWidths);
+          }else{
+            ctx.drawImage(grain,sx,sy,sw,sh,0,0,lengthInWidths,1);
+          }
+          ctx.restore();
+          const tone=random()-.47;
+          ctx.fillStyle=tone<0?'rgba(48,34,25,'+(-tone*.19)+')':'rgba(224,195,166,'+(tone*.15)+')';
+          ctx.fillRect(0,0,lengthInWidths,1);
+        }else{
+          ctx.fillStyle='#8c6c51';ctx.fillRect(0,0,lengthInWidths,1);
+        }
       }
       ctx.restore();
     }
     for(let row=-lengthInWidths;row<repeatInWidths+lengthInWidths;row++){
-      for(let column=-3;column<=3;column++){
+      for(let column=-columnsPerRepeat-1;column<=columnsPerRepeat+1;column++){
         const x=row+2*lengthInWidths*column;
+        if(x< -2*lengthInWidths||x>repeatInWidths+lengthInWidths)continue;
         plank(x,row,row,column,false);
         plank(x+lengthInWidths-1,row-lengthInWidths,row,column,true);
       }
@@ -105,7 +129,7 @@ function materials(colors) {
   });
   const physical=(color,options)=>new T.MeshPhysicalMaterial({color,...options});
   return {wall:physical(colors.wall,{roughness:.92,bumpMap:grain,bumpScale:.0015}),
-    wood:physical(new T.Color(colors.wood).multiply(new T.Color('#a5aeb6')),{map:parquetTexture(),bumpMap:parquetTexture(true),bumpScale:.00065,roughness:.45,clearcoat:.14,clearcoatRoughness:.53}),
+    wood:physical(new T.Color(colors.wood).multiply(new T.Color('#a88d75')),{map:parquetTexture(),bumpMap:parquetTexture(true),bumpScale:.00065,roughness:.45,clearcoat:.14,clearcoatRoughness:.53}),
     tile:material(colors.tile,tile(2,2)),emerald:material(colors.shower,tile(1,1)),
     grass:material('#73805a',grain),roof:physical('#999895',{map:steel,roughness:.64,side:T.DoubleSide}),
     brick:physical('#c3b9b2',{map:photo('brick'),bumpMap:photo('brickHeight',false),bumpScale:.007,roughness:.57,clearcoat:.30,clearcoatRoughness:.48,side:T.DoubleSide}),

@@ -51,6 +51,6 @@ npm run build
 
 Текстуры Poly Haven распространяются по CC0. Для полноразмерных интерактивных моделей используются оптимизированные карты:
 
-- [Dark Wood](https://polyhaven.com/a/dark_wood) — древесная фактура. Рисунок пола собирается из планок 590 × 118 мм по формату [клеевого кварцвинила Norland](https://www.norland.ru/catalog/kvartsvinil/elochka/).
+- [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) и [Oak Veneer 05](https://polyhaven.com/a/oak_veneer_05) — разные дубовые текстуры с дугами годовых колец. Рисунок пола собирается из планок 590 × 118 мм по формату [клеевого кварцвинила Norland](https://www.norland.ru/catalog/kvartsvinil/elochka/).
 - [Dark Brick Wall](https://polyhaven.com/a/dark_brick_wall) — фасад и рельеф кладки.
 - [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) — открытый бетон.
