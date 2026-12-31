@@ -20,7 +20,8 @@ export const rooms = [
   room(13,'Входная группа',3.7,rect(4.72,13.50,2.50,1.46),'tile')
 ];
 export const outer = [0,0,11.44,15.02];
-export const plot = [-10,-8,30,1000/30];
+const span=Math.sqrt(15000);
+export const plot=[5.72-span/2,7.51-span/2,span,span];
 export const height = 2.70;
 export const unfinishedHeight = 2.80;
 export const fixtures = {socket:'Розетка',switch:'Выключатель'};
@@ -62,7 +63,11 @@ export const point = (wall,distance,inset=0) => [
 ];
 export const blocked = (wall,cm) => wall.openings.some(({center,width})=>Math.abs(cm/100-center)<width/2+.045);
 export const furniture = [
-  ['bed6',6,'Родительская кровать',9.60,9.77,1.80,2.06,.55,'#b3a08d','bed'],
+  ['makeup',6,'Туалетный столик',7.72,10.05,1.10,.46,.78,'#dfd2c2','desk-east'],
+  ['study7',7,'Письменный стол',8.16,14.20,1.22,.55,.76,'#eadcca','desk-south'],
+  ['study9',9,'Письменный стол',4.21,11.98,1.34,.55,.76,'#ded3c7','desk-west'],
+  ['linen',10,'Пенал у ванны',2.62,10.48,.39,.45,2.60,'#d7c9b8','cabinet-south'],
+  ['bed6',6,'Родительская кровать',9.87,9.77,1.80,2.06,.55,'#b3a08d','bed'],
   ['bed7',7,'Кровать справа от входа',9.96,13.19,1.60,2.06,.55,'#ad9d8b','bed-east'],
   ['bed9',9,'Кровать слева от входа',1.56,13.26,1.60,2.06,.55,'#b4a08c','bed-west'],
   ['closet7',7,'Шкаф',8.49,11.27,1.70,.57,2.52,'#b9ad9c','cabinet'],
@@ -78,7 +83,7 @@ export const furniture = [
   ['wardrobe-open',5,'Открытая П-образная система',10.175,6.11,1.69,1.48,2.51,'#aa8d73','dressing'],
   ['bench',2,'Полок',10.67,2.05,.65,1.72,.72,'#d7c6a9','bench'],
   ['sink',10,'Тумба с раковиной',2.19,8.61,.91,.53,.85,'#cbb699','vanity'],
-  ['shower',10,'Ванна со стеклом',1.41,10.32,1.64,.77,.55,'#f8f2e7','bath'],
+  ['shower',10,'Ванна со стеклом',1.41,10.32,1.64,.77,.63,'#f8f2e7','bath'],
   ['wc10',10,'Унитаз',1.12,8.65,.39,.58,.42,'#fff8ed','wc'],
   ['bath-store',10,'Навесной шкаф',1.12,8.49,.60,.28,1.14,'#c7b9a2','high-cabinet'],
   ['vanity',4,'Тумба с раковиной',7.94,5.60,.70,.46,.85,'#d7c6ae','vanity'],

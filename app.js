@@ -16,6 +16,7 @@ try{
   const saved=JSON.parse(localStorage.getItem(storageKey));
   if(saved){
     state={...state,...saved,heights:{...defaults.heights,...saved.heights},colors:{...defaults.colors,...saved.colors}};
+    if(state.furniture.shower?.h===.55)state.furniture.shower.h=.63;
     if((saved.layoutVersion??1)<2){
       const resized=new Set(['bed6','bed7','bed9','hall-closet','hall-console','sink','shower','wc10','bath-store']);
       for(const [id,,,,,w,d,h] of furniture){
@@ -67,7 +68,7 @@ function show(view){
   if(view==='walk') {
     app.innerHTML='<div class="walk"><div class="hud"><select aria-label="Перейти в помещение">'+chooseRoom(roomId,true)+
       '</select><label class="mode"><span>Мебель</span><input type="checkbox" '+(state.furnished?'checked':'')+
-      '></label></div><div class="help">↑ ↓ идти · ← → поворот · обзор перетаскиванием</div><button type="button" class="joystick" aria-label="Джойстик движения"><i></i></button></div>';
+      '></label></div><button type="button" class="joystick" aria-label="Джойстик движения"><i></i></button></div>';
     const root=app.firstElementChild;
     root.style.setProperty('--header',document.querySelector('.top').offsetHeight+'px');
     textureReady.then(()=>{
@@ -83,7 +84,7 @@ function show(view){
 
 function home(){
   const tour=[11,6,10,8,7,9,4,5,1,2,3,12,13].map(byId);
-  app.innerHTML='<div class="wrap"><div class="gallery-head"><h1>Комнаты дома</h1><p class="intro">1 этаж ・ 13 помещений ・ 10 соток</p></div><div class="cards">'+tour.map(room=>
+  app.innerHTML='<div class="wrap"><div class="gallery-head"><h1>Комнаты дома</h1><p class="intro">1 этаж ・ 13 помещений ・ 150 соток</p></div><div class="cards">'+tour.map(room=>
     '<article class="card"><div class="preview" data-preview="'+room.id+'"></div><section><small class="meta">№ '+room.id+' · '+num(room.area)+' м²</small><h2>'+room.name+
     '</h2><div class="actions"><button data-room="'+room.id+'" data-view="plan">План 2D</button><button class="primary" data-room="'+room.id+'" data-view="walk">Войти в 3D</button></div></section></article>').join('')+
     '</div></div>';
@@ -171,7 +172,7 @@ function plan(room){
 
 function settings(room){
   roomId=room.id;
-  const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Камень 60 × 60 см',shower:'Акцентная плитка 60 × 60 см'};
+  const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Камень 60 × 60 см',shower:'Зелёная плитка 8 × 25 см'};
   const titles={w:'Ширина, см',d:'Глубина, см',h:'Высота, см'};
   const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155},'wardrobe-open':{w:169,d:148},'hall-closet':{w:227,d:60}};
   app.innerHTML='<div class="wrap"><h1>Настройки дома</h1><p class="intro">Изменения сохраняются в этом браузере после нажатия кнопки.</p><form id="settings" class="stack">'+

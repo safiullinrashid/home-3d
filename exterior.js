@@ -36,6 +36,11 @@ export function exterior({scene,box,mat,collide}){
   horizon.receiveShadow=true;scene.add(horizon);
   addGrass(scene,plot,outer,ground);
   brickEnvelope({box,mat,collide});
+  // Flush brick returns on both sides of the terrace glazing.
+  for(const [a,b] of [[0,2.86],[4.76,5.46]]){
+    box((a+b)/2,height/2,3.126,b-a,height,.032,mat.brick);
+    collide((a+b)/2,3.126,b-a,.032);
+  }
   // Close the masonry returns at both ends of the terrace-side wall.
   box(5.71,height/2,.247,.54,height,.50,mat.brick);
   box(5.71,height/2,3.291,.54,height,.28,mat.brick);

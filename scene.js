@@ -139,7 +139,7 @@ function materials(colors) {
   weave.colorSpace=T.NoColorSpace;weave.repeat.set(3.2,3.2);
   const physical=(color,options)=>new T.MeshPhysicalMaterial({color,...options});
   return {wall:physical(colors.wall,{roughness:.92,bumpMap:grain,bumpScale:.0015}),
-    wood:physical(new T.Color(colors.wood).multiply(new T.Color('#a88d75')),{map:parquetTexture(),bumpMap:parquetTexture(true),bumpScale:.00065,roughness:.45,clearcoat:.14,clearcoatRoughness:.53}),
+    wood:physical(new T.Color(colors.wood).multiply(new T.Color('#a88d75')),{map:parquetTexture(),bumpMap:parquetTexture(true),bumpScale:.00065,roughness:.34,clearcoat:.27,clearcoatRoughness:.33}),
     tile:tiledSurface(texture,new T.Color(colors.tile).lerp(new T.Color('#eee9df'),.38),'stone'),
     emerald:tiledSurface(texture,new T.Color(colors.shower).lerp(new T.Color('#283942'),.76),'glaze'),
     marble:tiledSurface(texture,'#fff6ed','marble'),
@@ -170,10 +170,10 @@ function build(state) {
   if(scene.background.isTexture){
     scene.environment=scene.background;
     scene.environmentIntensity=.39;
-    scene.backgroundIntensity=1.38;
+    scene.background=new T.Color('#bad9ef');
     scene.backgroundBlurriness=.035;
   }
-  scene.fog=new T.Fog('#9ba481',29,89);
+  scene.fog=new T.Fog('#bad9ef',42,82);
   const mat=materials(state.colors), obstacles=[], lightPositions=[],doors=[];
   wallShading([mat.wall,mat.marble,mat.emerald]);
   const reflection=floorReflection(scene);
@@ -190,7 +190,10 @@ function build(state) {
   function box(x,y,z,w,h,d,m,parent=scene){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);
     if(m.userData?.tile)tileBox(mesh.geometry);
-    if(m.aoMap)mesh.geometry.setAttribute('uv1',mesh.geometry.attributes.uv.clone());
+    if(m.aoMap){
+      const ambient=mesh.geometry.attributes.uv.clone();ambient.array.fill(.5);
+      mesh.geometry.setAttribute('uv1',ambient);
+    }
     if(m===mat.brick||m===mat.baseBrick||m===mat.roof||m===mat.concrete){
       const uv=mesh.geometry.attributes.uv;
       const widths=[d,d,w,w,w,w],heights=[h,h,d,d,h,h];
@@ -273,7 +276,8 @@ function build(state) {
             const along=from+mesh.geometry.attributes.position.getX(i)+(to-from)/2;
             const y=bottom+mesh.geometry.attributes.position.getY(i)+(top-bottom)/2;
             const origin=wall.dx?wall.start[0]:wall.start[1];
-            uv.setXY(i,(origin+along*(wall.dx||wall.dz))/tileRepeat,y/tileRepeat);
+            const green=material===mat.emerald;
+            uv.setXY(i,(origin+along*(wall.dx||wall.dz))/(green?.08*4:tileRepeat),y/(green?.25*4:tileRepeat));
           }
 
         }
@@ -356,14 +360,15 @@ function build(state) {
     }
   }
   const fixedObstacles=obstacles.length;
+  collide(7.155,10.965,.40,1.39);
   for(const [id,, ,x,z,w,d,h,color,kind] of furniture){
     const f=state.furniture[id]??{w,d,h,color};
     const isFabric=kind==='sectional'||kind.startsWith('bed');
-    const m=isFabric?mat.fabric.clone():new T.MeshStandardMaterial({roughness:.63});
+    const m=isFabric?mat.fabric.clone():new T.MeshStandardMaterial({roughness:.45,bumpMap:mat.wall.bumpMap,bumpScale:.0013});
     m.color.set(f.color);
     const add=(dx,y,dz,width,high,depth,material=m)=>box(x+dx,y,z+dz,width,high,depth,material,items);
     const {w:W,d:D,h:H}=f;
-    if(interiorFurniture({kind,f,x,z,items,box,mat,collide,material:m}))continue;
+    if(interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,material:m}))continue;
     const refined=livingFurniture({kind,f,x,z,items,box,mat,collide,material:m});
     if(refined)continue;
     if(kind==='table'){
@@ -396,7 +401,7 @@ function build(state) {
   });
   function updateLights(x,z){
     for(const [mirror,position] of mirrors)
-      mirror.visible=Math.hypot(x-position.x,z-position.z)<4.4 && z>=position.z;
+      mirror.visible=Math.hypot(x-position.x,z-position.z)<4.4;
     reflection.visible=x>.3&&x<7.6&&z>2.65&&z<8.65;
     lightPositions.sort(([a,b],[c,d])=>(a-x)**2+(b-z)**2-(c-x)**2-(d-z)**2);
     lights.forEach((light,i)=>{const [cx,cz]=lightPositions[i];light.position.set(cx,height-.58,cz);});
@@ -417,7 +422,7 @@ export function center(room){
 function spawn(room){
   const [x,z]=center(room);
   const spots={1:[6.83,2.31],2:[9.12,2.95],3:[7.94,4.94],4:[8.20,6.82],5:[10.20,6.58],
-    6:[8.38,7.83],7:[7.94,12.05],8:[5.72,12.5],9:[3.69,11.60],
+    6:[8.58,7.83],7:[7.94,12.05],8:[5.72,12.5],9:[3.41,11.47],
     10:[2.93,9.36],11:[4.49,8.54],12:[3.65,2.52],13:[5.72,14.62]};
   return spots[room.id]??[x,z];
 }
@@ -457,7 +462,7 @@ export async function previews(state,grid,tour){
   return images;
 }
 function dispose(scene,renderer){
-  const resources=new Set(scene.background.isTexture?[scene.background]:[]);
+  const resources=new Set(scene.environment?[scene.environment]:[]);
   scene.traverse(obj=>{
     if(obj.geometry)resources.add(obj.geometry);
     if(obj.material)for(const m of Array.isArray(obj.material)?obj.material:[obj.material]){
@@ -492,7 +497,7 @@ export function walk(root,state,initial,onRoom,onMode){
     const [x,z]=room?spawn(room):[5.97,22.0];
     camera.position.set(x,1.64+elevation(x,z),z);
     updateDoors(doors,x,z,1);
-    angle=({1:-.12,2:-.345,3:-1.115,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:Math.PI})[room?.id]??0;
+    angle=({1:-.12,2:-.345,3:-1.115,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:1.04})[room?.id]??0;
     camera.fov=room?.id===4||room?.id===10?80:room?.id===11?73:68;camera.updateProjectionMatrix();
     pitch=({1:-.19,2:-.30,3:-.19,4:-.49,5:-.16,6:-.251,7:-.27,8:-.12,9:-.27,10:-.24,11:-.148})[room?.id]??0;
   }

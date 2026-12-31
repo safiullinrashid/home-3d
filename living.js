@@ -106,7 +106,7 @@ export function livingFurniture({kind,f,x,z,items,box,mat,collide,material:finis
       const linen=mat.fabric.clone();linen.color.set('#d4c8b3');
       for(let i=0;i<6;i++){
         const angle=i*Math.PI/3,group=new T.Group();
-        group.position.set(x+Math.sin(angle)*(w*.5+.24),0,z+Math.cos(angle)*(d*.5+.24));
+        group.position.set(x+Math.sin(angle)*(w*.5+.092),0,z+Math.cos(angle)*(d*.5+.092));
         group.rotation.y=angle;items.add(group);
         contact(group,0,.006,0,.46,.43,.27,true);
         mesh(rounded(.42,.10,.41,.068),linen,0,.46,0,group);
@@ -172,7 +172,7 @@ export function livingDetails({scene,box,mat,items}){
   const rug=mat.fabric.clone();rug.color.set('#c6b5a1');
   const warm=new T.MeshStandardMaterial({color:'#fff3df',emissive:'#ffc78a',emissiveIntensity:1.3});
   box(2.10,.014,6.60,2.60,.022,2.42,rug,items);
-  box(6.76,.006,6.68,1.20,.006,3.00,mat.tile);
+  box(6.46,.006,6.68,1.80,.006,3.00,mat.tile);
   const pendantX=4.33,pendantZ=5.22;
   mesh(cylinder(.072,.02),metal,pendantX,height-.012,pendantZ,scene);
   mesh(cylinder(.008,.44),metal,pendantX,height-.22,pendantZ,scene);

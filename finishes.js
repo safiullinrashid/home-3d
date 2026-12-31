@@ -16,7 +16,7 @@ export function tiledSurface(texture, tone, style) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    ctx.fillStyle = glaze ? '#bebbb4' : '#a9a39a';
+    ctx.fillStyle = glaze ? '#ffffff' : '#a9a39a';
     ctx.fillRect(0,0,size,size);
     const noise = document.createElement('canvas');
     const brush = noise.getContext('2d');
@@ -25,7 +25,8 @@ export function tiledSurface(texture, tone, style) {
         ctx.save();
         ctx.translate(col*cell,row*cell);
         ctx.beginPath();
-        ctx.rect(joint/2,joint/2,cell-joint,cell-joint);
+        const gx=glaze?6:joint,gy=glaze?2.1:joint;
+        ctx.rect(gx/2,gy/2,cell-gx,cell-gy);
         ctx.clip();
         const value = 236 + Math.floor(random() * (glaze ? 19 : 10));
         ctx.fillStyle = 'rgb('+value+','+value+','+value+')';
@@ -68,6 +69,7 @@ export function tiledSurface(texture, tone, style) {
     color:tone,map,roughness:glaze?.28:marble?.36:.52,
     clearcoat:glaze?.5:.2,clearcoatRoughness:.35
   });
+  result.bumpMap=map;result.bumpScale=glaze?.003:.00085;
   result.userData.tile=true;
   return result;
 }
@@ -77,7 +79,10 @@ export function tileBox(geometry){
   for(let i=0;i<position.count;i++){
     const u=Math.abs(normal.getX(i))>.5?position.getZ(i):position.getX(i);
     const v=Math.abs(normal.getY(i))>.5?position.getZ(i):position.getY(i);
-    uv.setXY(i,(u+geometry.parameters.width/2)/tileRepeat,(v+geometry.parameters.depth/2)/tileRepeat);
+    const {width,height,depth}=geometry.parameters;
+    const span=Math.abs(normal.getX(i))>.5?depth:width;
+    const rise=Math.abs(normal.getY(i))>.5?depth:height;
+    uv.setXY(i,(u+span/2)/tileRepeat,(v+rise/2)/tileRepeat);
   }
 }
 

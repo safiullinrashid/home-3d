@@ -52,17 +52,36 @@ function porcelainBasin(rings,radius,material,parent){
   return surface(geometry,porcelain,0,0,0,parent);
 }
 
-export function interiorFurniture({kind,f,x,z,items,box,mat,collide,material}){
+export function interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,material}){
   const [family,facing]=kind.split('-');
-  if(!['bed','cabinet','console','vanity','bath','wc','high','sauna','bench','dressing','laundry'].includes(family))return false;
+  if(!['desk','bed','cabinet','console','vanity','bath','wc','high','sauna','bench','dressing','laundry'].includes(family))return false;
   const {w,d,h}=f;
   const group=new T.Group();
   group.position.set(x,0,z);
-  group.rotation.y=facing==='west'?-Math.PI/2:facing==='east'?Math.PI/2:0;
+  group.rotation.y=facing==='west'?-Math.PI/2:facing==='east'?Math.PI/2:facing==='south'?Math.PI:0;
   if(family==='bed')group.rotation.y+=Math.PI;
   items.add(group);
   const add=(x,y,z,w,h,d,m=material)=>box(x,y,z,w,h,d,m,group);
   const soft=(x,y,z,w,h,d,r,m=material)=>surface(rounded(w,h,d,r),m,x,y,z,group);
+  if(family==='desk'){
+    soft(0,h-.032,0,w,.064,d,.021);
+    for(const side of [-1,1])add(side*(w/2-.046),h*.46,0,.046,h*.92,d*.92);
+    soft(-w*.26,h-.144,0,w*.38,.148,d*.94,.013);
+    add(-w*.26,h-.14,d*.48,.114,.009,.018,brass);
+    soft(.08,.27,d/2+.11,.394,.43,.364,.099,mat.fabric);
+    pottery(group,w*.33,h,-.065,.47);
+    if(z<11){
+      const mirror=ovalMirror(.68,.77);
+      mirror.position.set(0,1.42,-d*.45);group.add(mirror);
+      surface(arch(.715,.805),glow,0,1.42,-d*.48,group);
+    }else{
+      add(0,h+.016,0,.37,.025,.25,mat.dark);
+      add(0,h+.136,-.116,.37,.25,.016,bronze).rotation.x=-.14;
+      cylinder(.078,.021,brass,-.39,h+.011,0,group);
+      cylinder(.008,.33,brass,-.39,h+.17,0,group);
+      cylinder(.085,.096,glow,-.39,h+.36,0,group);
+    }
+  }
   if(family==='dressing'){
     openWardrobe({group,box,wood:mat.oak,finish:material,fabric:mat.fabric,w:Math.min(w,1.69),d:Math.min(d,1.48),h,collide,x,z});
     return true;
@@ -88,6 +107,7 @@ export function interiorFurniture({kind,f,x,z,items,box,mat,collide,material}){
       const front=soft(side*w*.21,h*1.25,-d*.225,w*.34,.305,.167,.08,side>0?linenDark:coverTone);
       front.rotation.x=-.25;front.rotation.z=-side*.084;
       add(side*w*.44,.08,d*.36,.05,.16,.05,bronze);
+      if(!facing&&side===-1)continue;
       const px=side*(w/2+.214),pz=-d*.387;
       contact(group,px,.007,pz,.42,.42,.25);
       soft(px,.303,pz,.366,.284,.36,.018,mat.white);
@@ -151,7 +171,8 @@ export function interiorFurniture({kind,f,x,z,items,box,mat,collide,material}){
     cylinder(.012,.031,brass,sx,h+.144,spout,group);
     add(sx+.014,h+.161,spout,.047,.009,.012,brass);
     pottery(group,w*.376,h,-d*.295,.43);
-    add(0,h*.238,d*.39,w*.92,.012,.035,glow);
+    soft(0,h*.122,0,w*.99,h*.24,d*.95,.009,tones);
+    add(0,.026,d*.48,w*.96,.016,.018,glow);
     wash(group,0,.008,d*.40,w*1.30,1.04,.32,0,true);
     const mw=Math.min(w*.76,.62);
     wash(group,0,1.64,-d*.486,mw*1.82,2.18,.34);
@@ -195,6 +216,14 @@ export function interiorFurniture({kind,f,x,z,items,box,mat,collide,material}){
     add(0,.028,-d*.47,w*.87,.012,.023,glow);
     add(-w*.25,h+.88,-d*.46,w*.49,1.76,.013,mat.glass);
     add(-w*.006,h+.88,-d*.46,.017,1.76,.021,brass);
+    add(w*.49,h+.88,0,.014,1.76,d*.93,mat.glass);
+    add(w*.49,h+.88,d*.456,.019,1.76,.019,brass);
+    const hinge=new T.Group();
+    hinge.position.set(w*.488,h,-d*.46);group.add(hinge);
+    box(-w*.244,.88,0,w*.484,1.76,.014,mat.glass,hinge);
+    box(-w*.472,.88,0,.012,1.76,.018,brass,hinge);
+    box(-w*.419,.63,-.028,.018,.23,.043,brass,hinge);
+    doors.push({panel:hinge,cx:x+w*.21,cz:z-d*.46,range:.85,direction:-1,open:false});
     const bx=-w*.33,bz=d*.40;
     pipe([bx,.79,bz],[bx,2.14,bz],.014,brass,group);
     pipe([bx,2.14,bz],[bx,2.14,bz-.25],.014,brass,group);
@@ -257,7 +286,7 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     const master=room.id===6;
     const west=room.id===9;
     const x=west?.76:10.76,z=room.id===7?13.19:13.26;
-    const lights=master?[[8.486,10.56],[10.714,10.56]]:[[x,z-1.014],[x,z+1.014]];
+    const lights=master?[[8.756,10.56],[10.89,10.56]]:[[x,z-1.014],[x,z+1.014]];
     for(const [lx,lz] of lights){
       cylinder(.052,.031,bronze,lx,height-.016,lz,scene);
       cylinder(.004,1.29,bronze,lx,2.035,lz,scene);
@@ -268,7 +297,7 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     }
     const offset=west?.5:11.02;
     const backing=new T.Group();items.add(backing);
-    backing.position.set(master?9.6:offset,0,master?10.83:z);
+    backing.position.set(master?9.87:offset,0,master?10.83:z);
     backing.rotation.y=master?Math.PI:west?Math.PI/2:-Math.PI/2;
     const panel=standard(master?'#bbab98':west?'#c6af9b':'#a9afa4');
     const width=master?1.86:1.67;
@@ -282,7 +311,21 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     if(master)drapes(items,mat,10.95,8.93,1.85,-Math.PI/2);
     else drapes(items,mat,west?2.34:9.4,west?14.49:14.42,1.85,Math.PI);
   }else lamp(cx,cz,.095);
+  if(room.id===8){
+    box(7.218,.398,10.965,.273,.78,1.32,mat.trim,items);
+    for(let i=0;i<32;i++)box(7.073,.395,10.345+i*.04,.028,.66,.021,mat.white,items);
+    box(7.155,1.06,10.965,.396,.362,1.39,mat.white,items);
+    box(6.953,1.06,10.965,.016,.34,.005,brass,items);
+    wash(items,7.055,.806,10.965,1.43,.59,.46,-Math.PI/2);
+  }
   if(room.id===2){
+    const wet=box(8.83,1.35,3.243,1.38,2.7,.012,mat.marble);
+    wet.geometry.attributes.uv1.array.fill(.5);
+    pipe([8.78,2.16,3.23],[8.78,2.16,2.89],.015,brass,scene);
+    cylinder(.122,.023,brass,8.78,2.144,2.89,scene);
+    pipe([8.78,1.09,3.24],[8.78,1.09,3.18],.043,brass,scene);
+    box(8.78,.008,3.055,.57,.009,.046,bronze);
+    wash(scene,8.82,2.66,3.23,1.58,1.47,.53);
     const ash=mat.oak.clone();ash.color.set('#f8ebd9');
     const seam=standard('#947864');
     for(let i=0;i<22;i++){
@@ -312,10 +355,9 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     const warmLight=new T.PointLight('#ffd29d',1.7,1.9);
     warmLight.position.set(.84,1.36,8.85);scene.add(warmLight);
     wash(scene,.64,.008,9.16,1.04,.89,.60,Math.PI/2,true);
-    for(let i=0;i<14;i++){
-      const y=1.30+i*.052;
-      box(.67,y,9.16,.048,.022,.83,bronze).rotation.z=.34;
-    }
+    const shade=mat.fabric.clone();shade.color.set('#b5a28c');
+    box(.633,1.936,9.16,.024,.826,.84,shade);
+    for(let i=0;i<4;i++)surface(rounded(.063,.075,.84,.03),shade,.65,1.49+i*.066,9.16,scene);
     box(.591,.40,9.16,.022,.78,.85,mat.oak);
     for(let i=0;i<23;i++)box(.615,.40,8.755+i*.036,.050,.77,.017,mat.oak);
     box(.624,.787,9.16,.034,.012,.82,glow);
@@ -362,8 +404,10 @@ export function entranceDoor({wall,center,width,top,type,box,mat,scene}){
     box(handleX,1.02,z,.115,.029,.026,brass,panel);
   }
   if(slide){
+    const glass=ovalMirror(width-.077,top-.08);
+    glass.position.set(0,top*.5,.025);panel.add(glass);
     box(-width*.45,top+.036,0,width*1.97,.047,.045,bronze,pivot);
-    pivot.position.z+=.075;
+    pivot.position.z+=.119;
   }
   panel.traverse(mesh=>{mesh.castShadow=false;});
   const [cx,cz]=point(wall,center);
@@ -374,7 +418,7 @@ export function updateDoors(doors,x,z,dt){
   let moving=false;
   for(const door of doors){
     const distance=Math.hypot(x-door.cx,z-door.cz);
-    door.open=distance<(door.open?1.95:1.75);
+    door.open=distance<(door.range??1.75)+(door.open?.20:0);
     const was=door.slide?door.panel.position.x:door.panel.rotation.y;
     const goal=door.open?(door.slide?-door.width*.99:door.direction*1.54):0;
     const next=Math.abs(was-goal)<.003?goal:T.MathUtils.damp(was,goal,9,dt);
