@@ -360,7 +360,8 @@ function build(state) {
     }
   }
   const fixedObstacles=obstacles.length;
-  collide(6.91,12.878,.81,.22);
+  collide(7.262,12.815,.181,.334);
+  collide(6.915,12.906,.81,.17);
   for(const [id,, ,x,z,w,d,h,color,kind] of furniture){
     const f=state.furniture[id]??{w,d,h,color};
     const isFabric=kind==='sectional'||kind.startsWith('bed');

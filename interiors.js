@@ -303,15 +303,16 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     else drapes(items,mat,west?2.34:9.4,west?14.49:14.42,1.85,Math.PI);
   }else lamp(cx,cz,.095);
   if(room.id===8){
-    // Front wall between the entrance and the right bedroom.
-    box(6.91,.39,12.89,.81,.76,.19,mat.trim,items);
-    for(let i=0;i<20;i++)box(6.53+i*.04,.39,12.787,.021,.67,.024,mat.white,items);
-    for(const y of [1.29,1.73]){
-      box(6.91,y,12.878,.81,.44,.22,mat.white,items);
-      box(6.91,y,12.765,.796,.006,.009,brass,items);
+    // The short right return runs from the bedroom jamb (12.63) to the corner (13.00).
+    box(7.273,.53,12.815,.154,.98,.324,mat.trim,items);
+    for(let i=0;i<8;i++)box(7.189,.53,12.675+i*.04,.018,.89,.021,mat.white,items);
+    box(7.262,1.027,12.815,.181,.019,.334,mat.white,items);
+    for(const y of [1.39,1.83]){
+      box(6.915,y,12.906,.81,.44,.17,mat.white,items);
+      box(6.915,y,12.818,.796,.006,.009,brass,items);
     }
-    box(6.91,1.51,12.765,.81,.004,.009,mat.trim,items);
-    wash(items,6.91,.781,12.86,.94,.46,.39,0,true);
+    box(6.915,1.61,12.818,.81,.004,.009,mat.trim,items);
+    wash(items,7.175,1.035,12.815,.34,.39,.33,-Math.PI/2,true);
   }
   if(room.id===3){
     // Boiler and hot-water cylinder on opposing walls, clear of the window.
