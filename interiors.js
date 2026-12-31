@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {height,point} from './house.js';
 import {rounded} from './living.js';
 import {contact,wash,pottery,cover,drapes} from './decor.js';
-import {ovalMirror,arch} from './reflections.js';
+import {ovalMirror,rectangularMirror,arch} from './reflections.js';
 import {openWardrobe} from './cabinet-detail.js';
 
 const standard=(color,roughness=.69)=>new T.MeshStandardMaterial({color,roughness});
@@ -277,7 +277,7 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     const master=room.id===6;
     const west=room.id===9;
     const x=west?.76:10.76,z=room.id===7?13.19:13.26;
-    const lights=master?[[8.756,10.56],[10.89,10.56]]:[[x,z-1.014],[x,z+1.014]];
+    const lights=master?[[8.756,10.56]]:[[x,z-1.014],[x,z+1.014]];
     for(const [lx,lz] of lights){
       cylinder(.052,.031,bronze,lx,height-.016,lz,scene);
       cylinder(.004,1.29,bronze,lx,2.035,lz,scene);
@@ -411,15 +411,19 @@ export function entranceDoor({wall,center,width,top,type,box,mat,scene}){
     for(const y of [.054,top-.047])
       box(offset,y,0,leaf,.073,.051,mat.dark,panel);
   }else{
-    box(offset,(top-.032)/2+.019,0,width-.055,top-.032,.043,finish,panel);
+    const leafWidth=width-.055,leafHeight=top-.032,centerY=leafHeight/2+.019;
+    box(offset,centerY,0,leafWidth,leafHeight,.043,finish,panel);
+    if(slide){
+      const glass=rectangularMirror(leafWidth,leafHeight);
+      glass.position.set(offset,centerY,.0225);
+      panel.add(glass);
+    }
   }
   for(const z of [-.029,.029]){
     const handleX=offset+width*.35*(slide?-1:1);
     box(handleX,1.02,z,.115,.029,.026,brass,panel);
   }
   if(slide){
-    const glass=ovalMirror(width-.077,top-.08);
-    glass.position.set(0,top*.5,.025);panel.add(glass);
     box(-width*.45,top+.036,0,width*1.97,.047,.045,bronze,pivot);
     pivot.position.z+=.119;
   }

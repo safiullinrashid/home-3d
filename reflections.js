@@ -21,7 +21,13 @@ export function arch(width,height){
   return new ShapeGeometry(outline,24);
 }
 export function ovalMirror(width,height){
-  const mirror=preventNestedReflection(new Reflector(arch(width,height),{
+  return mirrorSurface(arch(width,height));
+}
+export function rectangularMirror(width,height){
+  return mirrorSurface(new PlaneGeometry(width,height));
+}
+function mirrorSurface(geometry){
+  const mirror=preventNestedReflection(new Reflector(geometry,{
     color:0xbfc6c9,textureWidth:512,textureHeight:640,clipBias:.001,multisample:0
   }));
 
