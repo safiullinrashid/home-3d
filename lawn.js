@@ -1,3 +1,4 @@
+import {garage,frontage} from './house.js';
 import * as T from './vendor/three.module.min.js';
 
 export function addGrass(scene,plot,outer,ground){
@@ -22,6 +23,7 @@ export function addGrass(scene,plot,outer,ground){
     const footprint=x>-.14&&x<houseWidth+.14&&z>-.12&&z<houseDepth+.10;
     const steps=(z>houseDepth&&z<houseDepth+1.15&&x>4.70&&x<7.24)
       ||(z> -1.15&&z<0&&x>.17&&x<2.43);
+    if(z>frontage-garage.depth&&Math.abs(x-garage.x)<garage.width/2+.05)continue;
     if(footprint||steps)continue;
     const patch=Math.sin(x*.67+Math.sin(z*.51))*Math.cos(z*.75);
     if(patch<-.68&&random()<.58)continue;

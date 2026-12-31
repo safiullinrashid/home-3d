@@ -1,3 +1,4 @@
+import {yard} from './yard.js';
 import * as T from './vendor/three.module.min.js';
 import {height,outer,plot,rooms,wallsOf,point} from './house.js';
 import {addGrass} from './lawn.js';
@@ -15,7 +16,7 @@ export function elevation(x,z){
   return ground(x);
 }
 
-export function exterior({scene,box,mat,collide}){
+export function exterior({scene,box,mat,collide,doors}){
   const [x,z,w,d]=plot;
   const terrain=new T.PlaneGeometry(w,d,60,35);
   terrain.rotateX(-Math.PI/2);
@@ -34,6 +35,7 @@ export function exterior({scene,box,mat,collide}){
   for(let i=0;i<horizonUv.count;i++)
     horizonUv.setXY(i,horizonUv.getX(i)*61,horizonUv.getY(i)*61);
   horizon.receiveShadow=true;scene.add(horizon);
+  yard({scene,box,mat,collide,doors,ground});
   addGrass(scene,plot,outer,ground);
   brickEnvelope({box,mat,collide});
   // Flush brick returns on both sides of the terrace glazing.

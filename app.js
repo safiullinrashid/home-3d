@@ -53,7 +53,7 @@ const byId=id=>rooms.find(room=>room.id===id);
 const num=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2});
 const safeColor=value=>/^#[0-9a-f]{6}$/i.test(value)?value:'#777777';
 const option=(value,label,selected)=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+label+'</option>';
-const chooseRoom=(id,street=false)=>rooms.map(r=>option(r.id,r.id+' · '+r.name,id)).join('')+(street?option(0,'Участок',id):'');
+const chooseRoom=(id,street=false)=>rooms.map(r=>option(r.id,r.id+' · '+r.name,id)).join('')+(street?option(0,'Участок',id)+option(-1,'С дороги',id):'');
 const message=()=>storageError?'<p class="error">Хранилище браузера недоступно. Изменения действуют до перезагрузки.</p>':'';
 function show(view){
   cleanup?.();cleanup=null;current=view;
@@ -84,7 +84,7 @@ function show(view){
 
 function home(){
   const tour=[11,6,10,8,7,9,4,5,1,2,3,12,13].map(byId);
-  app.innerHTML='<div class="wrap"><div class="gallery-head"><h1>Комнаты дома</h1><p class="intro">1 этаж ・ 13 помещений ・ 150 соток</p></div><div class="cards">'+tour.map(room=>
+  app.innerHTML='<div class="wrap"><div class="gallery-head"><h1>Комнаты дома</h1><p class="intro">1 этаж ・ 13 помещений ・ 10 соток</p></div><div class="cards">'+tour.map(room=>
     '<article class="card"><div class="preview" data-preview="'+room.id+'"></div><section><small class="meta">№ '+room.id+' · '+num(room.area)+' м²</small><h2>'+room.name+
     '</h2><div class="actions"><button data-room="'+room.id+'" data-view="plan">План 2D</button><button class="primary" data-room="'+room.id+'" data-view="walk">Войти в 3D</button></div></section></article>').join('')+
     '</div></div>';

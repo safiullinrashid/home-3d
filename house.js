@@ -20,8 +20,10 @@ export const rooms = [
   room(13,'Входная группа',3.7,rect(4.72,13.50,2.50,1.46),'tile')
 ];
 export const outer = [0,0,11.44,15.02];
-const span=Math.sqrt(15000);
-export const plot=[5.72-span/2,7.51-span/2,span,span];
+// Approximate offsets scaled from the situational plan.
+export const frontage=20.2;
+export const plot=[-17.5,frontage-1000/32.5,32.5,1000/32.5];
+export const garage={x:-7.45,width:4.5,depth:7};
 export const height = 2.70;
 export const unfinishedHeight = 2.80;
 export const fixtures = {socket:'Розетка',switch:'Выключатель'};

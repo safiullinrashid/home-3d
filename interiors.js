@@ -306,8 +306,11 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     // Front wall between the entrance and the right bedroom.
     box(6.91,.39,12.89,.81,.76,.19,mat.trim,items);
     for(let i=0;i<20;i++)box(6.53+i*.04,.39,12.787,.021,.67,.024,mat.white,items);
-    box(6.91,1.29,12.878,.81,.44,.22,mat.white,items);
-    box(6.91,1.29,12.765,.796,.006,.009,brass,items);
+    for(const y of [1.29,1.73]){
+      box(6.91,y,12.878,.81,.44,.22,mat.white,items);
+      box(6.91,y,12.765,.796,.006,.009,brass,items);
+    }
+    box(6.91,1.51,12.765,.81,.004,.009,mat.trim,items);
     wash(items,6.91,.781,12.86,.94,.46,.39,0,true);
   }
   if(room.id===3){
@@ -427,14 +430,15 @@ export function entranceDoor({wall,center,width,top,type,box,mat,scene}){
 export function updateDoors(doors,x,z,dt){
   let moving=false;
   for(const door of doors){
-    const distance=Math.hypot(x-door.cx,z-door.cz);
+    const distance=Math.hypot(Math.max(0,Math.abs(x-door.cx)-(door.span??0)),z-door.cz);
     door.open=distance<(door.range??1.75)+(door.open?.20:0);
-    const was=door.slide?door.panel.position.x:door.panel.rotation.y;
+    const axis=door.lift?'x':'y';
+    const was=door.slide?door.panel.position.x:door.panel.rotation[axis];
     const goal=door.open?(door.slide?-door.width*.99:door.direction*1.54):0;
     const next=Math.abs(was-goal)<.003?goal:T.MathUtils.damp(was,goal,9,dt);
     moving ||= next!==goal;
     if(door.slide)door.panel.position.x=next;
-    else door.panel.rotation.y=next;
+    else door.panel.rotation[axis]=next;
   }
   return moving;
 }

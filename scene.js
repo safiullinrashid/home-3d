@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {rooms,plot,height,wallsOf,point,furniture,doorStyle} from './house.js';
+import {rooms,plot,frontage,height,wallsOf,point,furniture,doorStyle} from './house.js';
 import {exterior,elevation} from './exterior.js';
 import {livingFurniture,livingDetails,rounded} from './living.js';
 import {pottery} from './decor.js';
@@ -232,7 +232,7 @@ function build(state) {
     mesh.position.y=y;mesh.receiveShadow=true;scene.add(mesh);
   }
   const collide=(x,z,w,d)=>obstacles.push([x-w/2,z-d/2,x+w/2,z+d/2]);
-  const roof=exterior({scene,box,mat,collide});
+  const roof=exterior({scene,box,mat,collide,doors});
   box(.13,height/2,.14,.24,height,.24,mat.brick);
   collide(.13,.14,.24,.24);
   const ceiling=new T.MeshStandardMaterial({color:'#ffffff',emissive:'#dfeaff',emissiveIntensity:.125,roughness:.91,side:T.DoubleSide});
@@ -494,10 +494,10 @@ export function walk(root,state,initial,onRoom,onMode){
   function go(id){
     dirty=true;
     const room=rooms.find(room=>room.id===id);
-    const [x,z]=room?spawn(room):[5.97,22.0];
+    const [x,z]=room?spawn(room):id===-1?[-2,frontage+7.05]:[2.2,frontage-.9];
     camera.position.set(x,1.64+elevation(x,z),z);
     updateDoors(doors,x,z,1);
-    angle=({1:-.12,2:-.345,3:-1.72,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:1.04})[room?.id]??0;
+    angle=({[-1]:.04,0:.74,1:-.12,2:-.345,3:-1.72,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:1.04})[id]??0;
     camera.fov=room?.id===4||room?.id===10?80:room?.id===11?73:68;camera.updateProjectionMatrix();
     pitch=({1:-.19,2:-.30,3:-.14,4:-.49,5:-.16,6:-.251,7:-.27,8:-.12,9:-.27,10:-.24,11:-.148})[room?.id]??0;
   }
@@ -550,7 +550,7 @@ export function walk(root,state,initial,onRoom,onMode){
   observer.observe(header);observer.observe(root);resize();
   function free(x,z){
     const r=.15;
-    if(x<plot[0]+r||z<plot[1]+r||x>plot[0]+plot[2]-r||z>plot[1]+plot[3]-r)return false;
+    if(x<plot[0]+r||z<plot[1]+r||x>plot[0]+plot[2]-r||z>frontage+7.5-r)return false;
     return !obstacles.some(([a,b,c,d],index)=>(
       (items.visible||index<fixedObstacles)&&x>a-r&&x<c+r&&z>b-r&&z<d+r));
   }
