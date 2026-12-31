@@ -174,7 +174,7 @@ function settings(room){
   roomId=room.id;
   const colors={wall:'Обои',wood:'Тон кварцвинила',tile:'Камень 60 × 60 см',shower:'Зелёная плитка 8 × 25 см'};
   const titles={w:'Ширина, см',d:'Глубина, см',h:'Высота, см'};
-  const kitchenLimits={'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155},'wardrobe-open':{w:169,d:148},'hall-closet':{w:227,d:60}};
+  const kitchenLimits={study7:{w:170},'living-cabinets':{w:75,d:312},'living-island':{w:64,d:155},'wardrobe-open':{w:169,d:148},'hall-closet':{w:227,d:60}};
   app.innerHTML='<div class="wrap"><h1>Настройки дома</h1><p class="intro">Изменения сохраняются в этом браузере после нажатия кнопки.</p><form id="settings" class="stack">'+
     '<div class="panel"><h2>Высота от чистого пола</h2><div class="fields">'+Object.entries(fixtures).map(([key,title])=>
       '<label>'+title+', см<input type="number" min="0" max="'+Math.round(height*100-5)+'" step=".1" required name="'+key+'" value="'+state.heights[key]+'"></label>').join('')+

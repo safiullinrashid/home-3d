@@ -77,9 +77,9 @@ export function interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,materi
     }else{
       add(0,h+.016,0,.37,.025,.25,mat.dark);
       add(0,h+.136,-.116,.37,.25,.016,bronze).rotation.x=-.14;
-      cylinder(.078,.021,brass,-.39,h+.011,0,group);
-      cylinder(.008,.33,brass,-.39,h+.17,0,group);
-      cylinder(.085,.096,glow,-.39,h+.36,0,group);
+      cylinder(.078,.021,brass,-Math.min(.39,w*.36),h+.011,0,group);
+      cylinder(.008,.33,brass,-Math.min(.39,w*.36),h+.17,0,group);
+      cylinder(.085,.096,glow,-Math.min(.39,w*.36),h+.36,0,group);
     }
   }
   if(family==='dressing'){
@@ -107,7 +107,7 @@ export function interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,materi
       const front=soft(side*w*.21,h*1.25,-d*.225,w*.34,.305,.167,.08,side>0?linenDark:coverTone);
       front.rotation.x=-.25;front.rotation.z=-side*.084;
       add(side*w*.44,.08,d*.36,.05,.16,.05,bronze);
-      if(!facing&&side===-1)continue;
+      if(!facing)continue;
       const px=side*(w/2+.214),pz=-d*.387;
       contact(group,px,.007,pz,.42,.42,.25);
       soft(px,.303,pz,.366,.284,.36,.018,mat.white);
@@ -123,7 +123,7 @@ export function interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,materi
   }
   if(family==='cabinet'||family==='console'||family==='high'){
     const base=family==='high'?1.43:family==='console'?.12:.07;
-    const fronts=family==='console'?3:w>1.3?3:2;
+    const fronts=family==='console'?3:w<.5?1:w>1.3?3:2;
     const frontsMaterial=material;
     soft(0,base+h/2,d*.008,w,h,d*.94,.013,frontsMaterial);
     if(family==='console'){
@@ -239,23 +239,14 @@ export function interiorFurniture({doors,kind,f,x,z,items,box,mat,collide,materi
     wash(group,0,.009,-d*.48,w*1.15,.84,.38,0,true);
   }
   if(family==='laundry'){
-    add(0,h*.952,0,w,.06,d,mat.countertop);
-    soft(-w*.29,h*.47,0,w*.419,h*.91,d*.95,.018,mat.white);
-    const radius=Math.min(w*.148,h*.237);
+    soft(0,h-.024,0,w,.048,d,.012,mat.countertop);
+    soft(0,h*.47,0,w*.95,h*.91,d*.95,.018);
+    const radius=Math.min(w*.33,h*.237);
     for(const [r,m,oz] of [[1,mat.dark,.48],[.94,chrome,.492],[.84,mat.dark,.505],[.68,mat.atticGlass,.52]]){
-      const disk=cylinder(radius*r,.023,m,-w*.29,h*.457,d*oz,group);disk.rotation.x=Math.PI/2;
+      const disk=cylinder(radius*r,.023,m,0,h*.457,d*oz,group);disk.rotation.x=Math.PI/2;
     }
-    add(-w*.214,h*.811,d*.483,w*.19,h*.089,.014,mat.dark);
-    cylinder(.039,.03,chrome,-w*.384,h*.813,d*.50,group).rotation.x=Math.PI/2;
-    for(const side of [0,1]){
-      soft(w*(.067+.289*side),h*.476,0,w*.284,h*.88,d*.965,.011);
-      add(w*(.067+.289*side),h*.813,d*.49,w*.112,.012,.02,brass);
-    }
-    for(let i=0;i<3;i++)soft(w*.096,h+.056+i*.065,0,.39,.066,.32,.031,i===1?mat.trim:linen);
-    pottery(group,w*.35,h,.04,.68);
-    for(const side of [-1,1])
-      soft(side*w*.25,1.967,-d*.185,w*.494,.83,d*.59,.012,mat.white);
-    wash(group,0,1.56,-d*.507,w*1.14,1.34,.52);
+    add(w*.21,h*.811,d*.483,w*.37,h*.089,.014,mat.dark);
+    cylinder(.039,.03,chrome,-w*.31,h*.813,d*.50,group).rotation.x=Math.PI/2;
   }
   if(family==='sauna'||family==='bench'){
     wash(group,0,.01,0,w*1.28,d*1.68,.56,0,true);
@@ -312,11 +303,30 @@ export function fittings({room,cx,cz,scene,box,mat,items}){
     else drapes(items,mat,west?2.34:9.4,west?14.49:14.42,1.85,Math.PI);
   }else lamp(cx,cz,.095);
   if(room.id===8){
-    box(7.218,.398,10.965,.273,.78,1.32,mat.trim,items);
-    for(let i=0;i<32;i++)box(7.073,.395,10.345+i*.04,.028,.66,.021,mat.white,items);
-    box(7.155,1.06,10.965,.396,.362,1.39,mat.white,items);
-    box(6.953,1.06,10.965,.016,.34,.005,brass,items);
-    wash(items,7.055,.806,10.965,1.43,.59,.46,-Math.PI/2);
+    // Front wall between the entrance and the right bedroom.
+    box(6.91,.39,12.89,.81,.76,.19,mat.trim,items);
+    for(let i=0;i<20;i++)box(6.53+i*.04,.39,12.787,.021,.67,.024,mat.white,items);
+    box(6.91,1.29,12.878,.81,.44,.22,mat.white,items);
+    box(6.91,1.29,12.765,.796,.006,.009,brass,items);
+    wash(items,6.91,.781,12.86,.94,.46,.39,0,true);
+  }
+  if(room.id===3){
+    // Boiler and hot-water cylinder on opposing walls, clear of the window.
+    const x=10.32;
+    surface(rounded(.56,.82,.33,.041),mat.white,x,1.59,5.06,items);
+    box(x,1.36,4.888,.34,.102,.016,mat.dark,items);
+    for(const sign of [-1,1])pipe([x+sign*.116,1.36,4.88],[x+sign*.116,1.36,4.859],.024,chrome,items);
+    cylinder(.071,.70,mat.trim,x,2.35,5.06,items);
+    cylinder(.231,.95,ivory,x,1.62,3.682,items);
+    for(const y of [1.145,2.095]){
+      const cap=surface(new T.SphereGeometry(.231,32,14),ivory,x,y,3.682,items);
+      cap.scale.y=.39;
+    }
+    box(x,1.40,3.912,.128,.09,.014,bronze,items);
+    for(const sign of [-1,1]){
+      cylinder(.015,.39,chrome,x+.094*sign,.99,5.13,items);
+      cylinder(.015,.31,chrome,x+.085*sign,.93,3.66,items);
+    }
   }
   if(room.id===2){
     const wet=box(8.83,1.35,3.243,1.38,2.7,.012,mat.marble);

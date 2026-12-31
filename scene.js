@@ -360,7 +360,7 @@ function build(state) {
     }
   }
   const fixedObstacles=obstacles.length;
-  collide(7.155,10.965,.40,1.39);
+  collide(6.91,12.878,.81,.22);
   for(const [id,, ,x,z,w,d,h,color,kind] of furniture){
     const f=state.furniture[id]??{w,d,h,color};
     const isFabric=kind==='sectional'||kind.startsWith('bed');
@@ -421,7 +421,7 @@ export function center(room){
 }
 function spawn(room){
   const [x,z]=center(room);
-  const spots={1:[6.83,2.31],2:[9.12,2.95],3:[7.94,4.94],4:[8.20,6.82],5:[10.20,6.58],
+  const spots={1:[6.83,2.31],2:[9.12,2.95],3:[7.63,4.18],4:[8.20,6.82],5:[10.20,6.58],
     6:[8.58,7.83],7:[7.94,12.05],8:[5.72,12.5],9:[3.41,11.47],
     10:[2.93,9.36],11:[4.49,8.54],12:[3.65,2.52],13:[5.72,14.62]};
   return spots[room.id]??[x,z];
@@ -447,7 +447,7 @@ export async function previews(state,grid,tour){
       if(room.id===1)camera.lookAt(7.05,1.26,.55);
       if(room.id===13)camera.lookAt(5.83,1.28,12.58);
       if(room.id===11)camera.lookAt(4.21,1.13,5.12);
-      if(room.id===3)camera.lookAt(9.59,1.2,3.95);
+      if(room.id===3)camera.lookAt(9.59,1.2,4.41);
       if(room.id===4)camera.lookAt(8.34,.88,5.64);
       if(room.id===10)camera.lookAt(.72,1.10,9.27);
       updateLights(x,z);
@@ -497,9 +497,9 @@ export function walk(root,state,initial,onRoom,onMode){
     const [x,z]=room?spawn(room):[5.97,22.0];
     camera.position.set(x,1.64+elevation(x,z),z);
     updateDoors(doors,x,z,1);
-    angle=({1:-.12,2:-.345,3:-1.115,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:1.04})[room?.id]??0;
+    angle=({1:-.12,2:-.345,3:-1.72,4:-.12,6:-2.56,7:-2.08,9:2.22,10:1.50,11:.091,12:1.04})[room?.id]??0;
     camera.fov=room?.id===4||room?.id===10?80:room?.id===11?73:68;camera.updateProjectionMatrix();
-    pitch=({1:-.19,2:-.30,3:-.19,4:-.49,5:-.16,6:-.251,7:-.27,8:-.12,9:-.27,10:-.24,11:-.148})[room?.id]??0;
+    pitch=({1:-.19,2:-.30,3:-.14,4:-.49,5:-.16,6:-.251,7:-.27,8:-.12,9:-.27,10:-.24,11:-.148})[room?.id]??0;
   }
   go(initial);
   items.visible=state.furnished;
